@@ -41,7 +41,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@netlify/functions": "^5.2.2"
+    "@netlify/functions": "^5.2.2",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "playwright": "1.62.1"

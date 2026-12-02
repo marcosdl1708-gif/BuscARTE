@@ -49,37 +49,17 @@ async function setup(t, route, width, height) {
   return f;
 }
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
-  test(`${width}x${height}: chat exposes replies and choosing one only fills the composer`, async t => {
+  test(`${width}x${height}: chat opens with an empty composer and room to write`, async t => {
     const f = await setup(t, 'buscARTE_mensajes.html', width, height);
     await f.page.locator('.conv-item').first().click();
-    await f.page.locator('#quick-replies.visible').waitFor();
-    if(process.env.BUSCARTE_MOBILE_BASELINE!=='1')await f.page.waitForFunction(()=>document.querySelector('#chat-moderation').dataset.status==='allowed');
-    const result = { test: t.name };
-    results.push(result);
-    const first = f.page.locator('.quick-reply').first();
-    const panel = f.page.locator('#quick-replies');
-    result.initial = await first.evaluate(button => {
-      const b = button.getBoundingClientRect(), r = document.getElementById('quick-replies').getBoundingClientRect();
-      return { left: b.left, right: b.right, height: b.height, containerLeft: r.left, containerRight: r.right };
-    });
-    assert.ok(result.initial.left >= result.initial.containerLeft - 1 && result.initial.right <= result.initial.containerRight + 1,
-      'A complete quick reply is visible without a hidden horizontal scroll: ' + JSON.stringify(result.initial));
-    assert.ok(result.initial.height >= 44);
-    assert.equal(await panel.locator('.quick-reply').count(), 4);
-    if (width === 390) await f.page.screenshot({ path: path.join(output, 'chat-initial-390.png'), animations: 'disabled' });
-    for (const button of await panel.locator('.quick-reply').all()) {
-      await button.scrollIntoViewIfNeeded();
-      await button.click();
-      assert.ok((await f.page.locator('#chat-input').inputValue()).length > 20);
-      assert.equal(await f.page.locator('#chat-send-btn').isEnabled(), true);
-      assert.equal(f.state.calls.some(call => call.path === '/rest/v1/mensajes' && call.method !== 'GET'), false, 'Quick reply never sends a message');
-    }
-    await f.page.locator('#chat-input').fill('Borrador sintético sin enviar');
-    await f.page.setViewportSize({ width, height: Math.min(height, 430) });
-    assert.equal(await f.page.locator('#chat-input').inputValue(), 'Borrador sintético sin enviar');
-    const box = await f.page.locator('#chat-input').boundingBox();
-    assert.ok(box.y >= 0 && box.y + box.height <= Math.min(height, 430));
-    await f.page.screenshot({ path: path.join(output, `chat-${width}-${height}.png`), animations: 'disabled' });
+    const input = f.page.locator('#chat-input');
+    await input.waitFor();
+    assert.equal(await f.page.getByText('Respuestas rápidas', {exact:true}).count(), 0);
+    assert.equal(await input.inputValue(), '');
+    await input.fill('Ensayamos a las seis');
+    await f.page.waitForFunction(() => !document.getElementById('chat-send-btn').disabled);
+    assert.equal(await input.inputValue(), 'Ensayamos a las seis');
+    assert.ok(!f.state.calls.some(call => call.method === 'POST' && call.path === '/rest/v1/mensajes'));
   });
 }
 const menuPages = ['buscARTE_busqueda.html', 'buscARTE_anuncios.html', 'buscARTE_anuncio_detalle.html?id=9104',

@@ -4,6 +4,8 @@ import { accountDeletionService } from '../lib/account-deletion.mjs';
 // Netlify scheduled functions cannot be invoked through a public URL.
 export default async function worker() {
   const started=Date.now(),counts={sent:0,deferred:0,cancelled:0,failed:0};
+  const pushTask=import('../lib/push-runtime.mjs').then(({scheduledPush})=>scheduledPush())
+    .catch(()=>console.warn('Push queue unavailable'));
   // Start independently before waiting for any mail/provider I/O. A sustained
   // mail outage must not starve requested file deletions. No new cron or quota.
   const cleanupTask=Promise.resolve().then(()=>accountDeletionService.processOne(null,{maxMillis:6000,maxBatches:2}))
@@ -20,7 +22,7 @@ export default async function worker() {
     return new Response(null,{status:200});
   } catch {console.warn('Email queue unavailable');return new Response(null,{status:503});}
   finally {
-    await cleanupTask;
+    await Promise.all([cleanupTask,pushTask]);
   }
 }
 export const config={schedule:'*/5 * * * *'};

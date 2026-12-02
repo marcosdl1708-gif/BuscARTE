@@ -25,7 +25,7 @@ function deferred(){let resolve;const promise=new Promise(done=>{resolve=done;})
 async function setup(t,options={}) {
   const width=options.width||390,height=options.height||844;
   const context=await browser.newContext({viewport:{width,height},isMobile:width<=900,hasTouch:width<=900,serviceWorkers:'block',reducedMotion:'reduce'});
-  const state={user:options.anonymous?null:structuredClone(me),calls:[],unexpected:[],errors:[],statuses:new Map(),messages:[{id:90,de_user_id:2,para_user_id:1,contenido:'Mensaje previo del historial',created_at:'2026-10-15T10:00:00Z'}]};
+  const state={user:options.anonymous?null:structuredClone(me),calls:[],unexpected:[],errors:[],statuses:new Map(),messages:[{id:90,de_user_id:2,para_user_id:1,contenido:'Mensaje previo del historial',created_at:'2026-10-15T10:00:00Z',leido:true}]};
   await context.addInitScript(({anonymous})=>{
     localStorage.setItem('buscarte_meta_consent_v1','denied');
     if(!anonymous) for(const [key,value] of Object.entries({ba_logged:'1',ba_user_id:'1',ba_name:'Cuenta de prueba',ba_tipo_cuenta:'artista',ba_rubro:'musica'}))localStorage.setItem(key,value);
@@ -270,15 +270,16 @@ for(const [width,height] of [[320,720],[390,844],[844,390]])test(`moderation dia
   await page.screenshot({path:path.join(output,`chat-blocked-${width}x${height}.png`),animations:'disabled'});
 });
 
-for(const width of [320,390])test(`${width}px compact chat keeps composer visible while tools remain scrollable`,async t=>{
+for(const width of [320,390])test(`${width}px compact chat keeps composer visible after closing safety actions`,async t=>{
   const {page}=await setup(t,{width,height:844});await allowed(page);
   await page.locator('#chat-input').fill('Borrador sintético sin enviar');await page.setViewportSize({width,height:430});
+  await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--chat-height')==='430px');
   const input=await page.locator('#chat-input').boundingBox(),button=await send(page).boundingBox();
   assert.ok(input.y>=0&&input.y+input.height<=430,'Textarea stays inside compact viewport');
   assert.ok(button.y>=0&&button.y+button.height<=430,'Send stays inside compact viewport');
   assert.equal(await page.locator('#chat-input').inputValue(),'Borrador sintético sin enviar');
   await openReport(page);await page.keyboard.press('Escape');
-  const reply=page.locator('.quick-reply').last();await reply.scrollIntoViewIfNeeded();assert.equal(await reply.isVisible(),true);
+  assert.equal(await page.locator('#chat-input').inputValue(),'Borrador sintético sin enviar');
   const finalInput=await page.locator('#chat-input').boundingBox();assert.ok(finalInput.y+finalInput.height<=430);
   await page.screenshot({path:path.join(output,`chat-composer-compact-${width}.png`),animations:'disabled'});
 });

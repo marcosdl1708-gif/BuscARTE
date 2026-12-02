@@ -79,8 +79,21 @@
     window.BuscARTEMenu?.refresh();
     window.BuscARTEInicio?.refresh();
   }
+  let notificationOwner;
   function emit() {
     projectNavigation();
+    const owner = status === 'verified' ? String(user.id) : '';
+    if ((status === 'verified' || status === 'anonymous') && owner !== notificationOwner) {
+      notificationOwner = owner;
+      const worker = globalThis.navigator?.serviceWorker;
+      if (worker?.getRegistration) {
+        worker.getRegistration('/').then(registration => registration?.getNotifications?.()).then(notices => {
+          if (owner === notificationOwner) notices?.forEach(notice => {
+            if (notice.tag.startsWith('ba-aviso:') && notice.data?.accountId !== owner) notice.close();
+          });
+        }).catch(() => {});
+      }
+    }
     window.dispatchEvent(new CustomEvent('buscarte:sessionchange', { detail: { status, user } }));
     window.dispatchEvent(new Event('storage'));
   }

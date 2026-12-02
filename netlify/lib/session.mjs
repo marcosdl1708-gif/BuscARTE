@@ -57,6 +57,10 @@ function sessionToken(request) {
   const token = parts[0].slice(COOKIE.length + 1);
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : '';
 }
+export function sessionFingerprint(request) {
+  const token=sessionToken(request);
+  return token ? hash(token) : '';
+}
 export const clearCookie = () => COOKIE + '=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
 export async function sessionUser(request) {
   const token = sessionToken(request);

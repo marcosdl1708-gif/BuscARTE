@@ -36,11 +36,9 @@
 #profile-send-error {font-size:.82rem;line-height:1.5;color:#ffd8c9;margin:8px 0;}
 #chat-moderation {margin-top:0;}
 #report-link {min-height:44px;display:flex;align-items:center;justify-content:center;font-size:.82rem;}
-.chat-compose-tools {min-width:0;}
 @media(max-width:900px) {
   #chat-input-area {max-height:none;overflow:visible;flex-shrink:0;}
-  .chat-compose-tools {max-height:clamp(44px,calc(100dvh - 440px),210px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;margin-bottom:8px;}
-  .chat-compose-tools .quick-replies {margin-bottom:0;}
+  #chat-moderation {max-height:clamp(44px,calc(100dvh - 440px),210px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;margin-bottom:8px;}
 }
 @media(max-width:900px) and (max-height:500px) {#chat-input-area {padding:.4rem 1rem!important;}.chat-input-wrap textarea {max-height:70px!important;}}
 @media(max-width:600px) {.ba-mod-dialog-content {padding:18px 14px;}.ba-mod-dialog-actions>* {flex:1 1 100px;}.ba-mod {font-size:.76rem;padding:8px 10px;}.ba-mod-actions {gap:6px;}}

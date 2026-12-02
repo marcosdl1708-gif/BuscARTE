@@ -129,3 +129,90 @@ self.addEventListener('fetch', event => {
   if (shouldBypass(event.request)) return;
   event.respondWith(networkFirst(event.request));
 });
+
+// The payload conveys a destination, never message text or a URL to navigate to.
+function notificationTarget(data) {
+  const validId = id => typeof id === 'string' && /^[1-9]\d{0,14}$/.test(id);
+  if (!data || !validId(data.accountId)) return null;
+  if (data.kind === 'digest') return '/buscARTE_guardados.html#busquedas';
+  if (data.kind === 'messages' && validId(data.conversationId)) {
+    return '/buscARTE_mensajes.html?conv=' + data.conversationId;
+  }
+  return null;
+}
+
+async function allowedNotice(data) {
+  const subscription = await self.registration.pushManager.getSubscription();
+  if (!subscription) return false;
+  // Check the *current* cookie, registration and preferences, including after logout or a block.
+  const response = await fetch('/.netlify/functions/avisos', {
+    method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error',
+    headers:{'Content-Type':'application/json','X-BuscARTE-Account':data.accountId},
+    body:JSON.stringify({action:'status', endpoint:subscription.endpoint,
+      ...(data.kind === 'messages' ? {conversation:data.conversationId} : {})})
+  });
+  if (!response.ok) return false;
+  const state = await response.json();
+  return String(state.userId) === data.accountId && state.available?.[data.kind] === true &&
+    state.enabled?.[data.kind] === true && (data.kind !== 'messages' || state.muted === false);
+}
+
+async function viewingThread(client, data) {
+  if (!client.focused || client.visibilityState !== 'visible' ||
+      !/^\/buscarte_mensajes(?:\.html)?\/?$/i.test(new URL(client.url).pathname)) return false;
+  // A single chat document can switch from one thread to another without a navigation.
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    function finish(visible) {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(visible);
+    }
+    const timer = setTimeout(() => finish(false), 350);
+    channel.port1.onmessage = event => finish(event.data === true);
+    try { client.postMessage({type:'ba-thread-visible', accountId:data.accountId, conversationId:data.conversationId}, [channel.port2]); }
+    catch { finish(false); }
+  });
+}
+
+self.addEventListener('push', event => {
+  let data;
+  try { data = event.data?.json(); } catch { return; }
+  if (!notificationTarget(data)) return;
+  event.waitUntil((async () => {
+    if (!await allowedNotice(data)) return;
+    const message = data.kind === 'messages';
+    if (message) {
+      const windows = await self.clients.matchAll({type:'window'});
+      const open = await Promise.all(windows.map(client => viewingThread(client, data)));
+      if (open.some(Boolean)) return;
+    }
+    await self.registration.showNotification('BuscARTE', {
+      body:message ? 'Tenés un mensaje en BuscARTE.' : 'Hay nuevas coincidencias para tus búsquedas guardadas.',
+      icon:'/icons/icon-192.png', tag:['ba-aviso', data.accountId, data.kind, message ? data.conversationId : 'resumen'].join(':'),
+      renotify:false, data:{accountId:data.accountId,kind:data.kind,...(message ? {conversationId:data.conversationId} : {})}
+    });
+  })().catch(() => {}));
+});
+
+self.addEventListener('notificationclick', event => {
+  const data = event.notification.data;
+  const target = notificationTarget(data);
+  if (!target) return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    if (!await allowedNotice(data)) return;
+    const address = new URL(target, self.location.origin);
+    const windows = await self.clients.matchAll({type:'window'});
+    const matching = windows.find(client => {
+      const url = new URL(client.url);
+      return url.origin === address.origin &&
+        url.pathname.toLowerCase().replace(/\.html$|\/$/g, '') === address.pathname.toLowerCase().replace(/\.html$|\/$/g, '') &&
+        url.search === address.search && url.hash === address.hash;
+    });
+    if (matching && data.kind === 'digest') { await matching.focus(); return; }
+    // Confirm the in-page thread before reusing a window (client.url can be stale).
+    if (matching && await viewingThread(matching, data)) { await matching.focus(); return; }
+    await self.clients.openWindow(address.href);
+  })().catch(() => {}));
+});

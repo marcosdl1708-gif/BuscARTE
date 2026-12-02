@@ -1,0 +1,17 @@
+.saved-search-entry { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem; margin:.65rem 0; }
+.saved-search-button { border:1px solid #72776c; color:#f1eee6; background:#1d211b; font:inherit; font-size:.88rem; padding:.55rem .85rem; min-height:44px; cursor:pointer; border-radius:.3rem; }
+.saved-search-button:focus-visible, .saved-search-dialog :focus-visible, #busquedas :focus-visible { outline:3px solid #d4f53c; outline-offset:2px; }
+.saved-search-dialog { box-sizing:border-box; width:min(94vw,27rem); max-height:90dvh; overflow:auto; background:#171a16; color:#f1eee6; border:1px solid #626b55; border-radius:.65rem; padding:1.3rem; color-scheme:dark; }
+.saved-search-dialog::backdrop { background:rgb(0 0 0 / 68%); }
+.saved-search-dialog h2, #busquedas h2, #busquedas h3 { margin:0 0 .6rem; }
+.saved-search-dialog :is(input,select), #busquedas select { display:block; width:100%; box-sizing:border-box; min-height:44px; color:#f1eee6; background:#22261f; border:1px solid #6b715e; border-radius:.25rem; font:inherit; padding:.45rem .55rem; margin-top:.25rem; }
+.saved-search-dialog label, #busquedas label { display:block; margin:.75rem 0; }
+.saved-search-actions { display:flex; flex-wrap:wrap; justify-content:end; gap:.6rem; margin-top:1rem; }
+.saved-search-actions button[type=submit] { background:#d4f53c; color:#10120c; border-color:#d4f53c; }
+#busquedas { padding:clamp(1rem,3vw,1.8rem); margin:1.2rem 0; background:#181c16; border:1px solid #41483a; scroll-margin-top:6rem; }
+#busquedas ul { list-style:none; padding:0; margin:0; }
+#busquedas li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem 0; border-bottom:1px solid #41483a; }
+#busquedas li > * { min-width:0; overflow-wrap:anywhere; }
+#busquedas a,.saved-search-entry a { color:#d4f53c; text-decoration:underline; }
+#busquedas [data-saved-results]:not(:empty) { margin-top:1.15rem; }
+#busquedas :is([role=status]:empty,[data-saved-results]:empty),.saved-search-entry[hidden],#busquedas[hidden] {display:none;}

@@ -285,6 +285,10 @@ async function write(table, route, request, user, context) {
     const saved=keyed?[{id:confirmed.id}]:confirmed;
     if(!Array.isArray(saved)||saved.length!==1||!id(saved[0].id))return fail(502);
     if(keyed && !confirmed.nuevo)return json(200,saved);
+    // The database enqueues only opted-in devices. The scheduled worker
+    // recovers the job also when this fast path or its network is unavailable.
+    if (context?.waitUntil) context.waitUntil(import('../lib/push-runtime.mjs')
+      .then(({dispatchPush})=>dispatchPush({message:saved[0].id,limit:2})).catch(()=>{}));
     const task=(async()=>{const [recipient]=await backendJson('/rest/v1/perfiles?id=eq.'+id(payload.para_user_id)+'&select=email,nombre&limit=1');if(recipient?.email)await notify('mensaje',recipient.email,{remitente:user.nombre||'Una persona de buscARTE',preview:payload.contenido.slice(0,120)},{perfilId:payload.para_user_id,eventKey:'message:'+saved[0].id});})().catch(()=>{});
     if(context?.waitUntil)context.waitUntil(task);else await task;
     return json(201,saved);

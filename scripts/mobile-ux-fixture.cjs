@@ -46,6 +46,12 @@ async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_b
       state.calls.push({method,path:'email-preferences'});
       return state.user ? reply({marketing_opt_in:false,onboarding_disabled:false}) : reply({code:'SESSION_REQUIRED'},401);
     }
+    if (url.origin === origin && url.pathname === '/.netlify/functions/busquedas-guardadas' && method === 'GET') {
+      return state.user ? reply({enabled:false}) : reply({code:'SESSION_REQUIRED'},401);
+    }
+    if (url.origin === origin && url.pathname === '/.netlify/functions/avisos' && method === 'POST' && request.postDataJSON()?.action === 'status') {
+      return state.user ? reply({userId:String(state.user.id),available:{messages:false,digest:false},enabled:{messages:false,digest:false},muted:false}) : reply({code:'SESSION_REQUIRED'},401);
+    }
     if (url.origin === origin && url.pathname === '/.netlify/functions/datos') {
       const raw = url.searchParams.get('path');
       if (!raw || !/^\/rest\/v1\//.test(raw)) { state.unexpected.push('Invalid gateway path'); return routeHandler.abort(); }

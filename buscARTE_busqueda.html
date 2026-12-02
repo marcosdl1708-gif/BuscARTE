@@ -692,6 +692,7 @@
 
     <button class="mobile-filter-btn" id="mobile-filter-btn" onclick="toggleMobileFilters()">⚙ Filtros</button>
     <div class="active-filters" id="active-filters"></div>
+    <div class="saved-search-entry" data-search-source="perfiles" hidden><button type="button" class="saved-search-button">Guardar búsqueda</button><span role="status"></span></div>
 
     <div class="musicians-grid" id="musicians-grid">
       <div style="grid-column:1/-1;padding:3rem;text-align:center;color:var(--gris);font-size:.88rem" id="loading-state">
@@ -1805,5 +1806,7 @@ if ('serviceWorker' in navigator) {
 <script src="/assets/js/escena.js"></script>
 <script src="/assets/js/escena-fondos.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<link rel="stylesheet" href="/assets/css/busquedas-guardadas.css">
+<script src="/assets/js/busquedas-guardadas.js"></script>
 </body>
 </html>

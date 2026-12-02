@@ -3,6 +3,8 @@
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
 <script src="/assets/js/envio-mensajes.js"></script>
+<link rel="stylesheet" href="/assets/css/avisos-dispositivo.css">
+<script defer src="/assets/js/avisos-dispositivo.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
 <script src="/assets/js/moderacion.js"></script>
@@ -152,12 +154,6 @@
   #chat-network { padding:.35rem 1rem;color:var(--blanco);background:var(--negro2);font-size:.78rem; }
   .mbn-panel:not(.open) { visibility:hidden; }
 
-  .quick-replies { display:none; flex-direction:column; gap:.45rem; margin-bottom:.75rem; min-width:0; }
-  .quick-replies.visible { display:flex; }
-  .quick-reply-label { width:100%; font-size:.62rem; color:var(--gris2); letter-spacing:.12em; text-transform:uppercase; margin-bottom:.05rem; }
-  .quick-reply-actions { display:flex; flex-wrap:wrap; gap:.45rem; min-width:0; }
-  .quick-reply { background:#0d0d0d; border:1px solid var(--gris3); color:var(--gris); padding:.38rem .7rem; font-size:.68rem; letter-spacing:.04em; cursor:none; transition:all .15s; font-family:var(--font-body); }
-  .quick-reply:hover { border-color:var(--neon); color:var(--neon); background:rgba(212,245,60,.04); }
   .chat-toolbar-pill { font-size:.62rem; color:var(--gris2); border:1px solid #242424; padding:.28rem .6rem; text-transform:uppercase; letter-spacing:.08em; white-space:nowrap; }
   .chat-action-btn.soft { border-color:#242424; color:var(--gris2); }
   .chat-action-btn.soft:hover { color:var(--neon); border-color:rgba(212,245,60,.35); }
@@ -202,8 +198,7 @@
     body.chat-open .chat-panel { top:var(--chat-top,0px);bottom:auto;height:100vh;height:var(--chat-height,100dvh);min-height:0; }
     body.chat-open .chat-messages { min-height:0; }
     body.chat-open #chat-input-area { padding-bottom:max(.65rem,env(safe-area-inset-bottom)) !important; }
-    body.chat-short .quick-replies, body.chat-short .chat-input-hint>span:first-child { display:none; }
-    body.chat-short .chat-compose-tools:not(:has(#chat-moderation:not([hidden]):not(:empty))) { display:none; }
+    body.chat-short .chat-input-hint>span:first-child { display:none; }
     body.chat-short .chat-header { padding:.15rem .8rem !important; }
     body.chat-short .chat-context-bar { padding:.15rem .8rem !important; }
     body.chat-short .chat-input-wrap textarea { max-height:54px !important; }
@@ -213,8 +208,6 @@
     .chat-context-bar { padding:.45rem 1rem !important; }
     .chat-messages { padding:1rem !important; }
     .chat-input-area { padding:.65rem 1rem !important; }
-    .quick-reply-actions { overflow-x:auto; flex-wrap:nowrap; padding-bottom:.2rem; overscroll-behavior-x:contain; scrollbar-width:thin; }
-    .quick-reply { flex:0 0 auto; white-space:nowrap; }
     .msg { max-width:88% !important; }
     .chat-header-actions .soft, .chat-header-actions .chat-toolbar-pill { display:none; }
     .chat-input-hint { font-size:.6rem; }
@@ -287,6 +280,7 @@
         <button class="conv-tab" id="tab-nuevas" aria-pressed="false" onclick="setConvFilter('nuevas')">Nuevas</button>
       </div>
     </div>
+    <div data-ba-avisos="messages" hidden></div>
     <div class="conv-list" id="conv-list-container">
       <div class="conv-empty" id="conv-loading">Cargando...</div>
     </div>
@@ -325,18 +319,7 @@
       </div>
     </div>
     <div class="chat-input-area" id="chat-input-area">
-      <div class="chat-compose-tools" aria-label="Estado del chat y respuestas rápidas">
       <div id="chat-moderation" hidden></div>
-      <div class="quick-replies" id="quick-replies">
-        <div class="quick-reply-label" id="quick-reply-label">Respuestas rápidas</div>
-        <div class="quick-reply-actions" role="group" aria-labelledby="quick-reply-label">
-          <button type="button" class="quick-reply" onclick="insertQuickReply('Hola, vi tu perfil y me interesa conectar. ¿Tenés disponibilidad?')">Disponibilidad</button>
-          <button type="button" class="quick-reply" onclick="insertQuickReply('Buenas, ¿te copa coordinar un encuentro esta semana?')">Coordinar encuentro</button>
-          <button type="button" class="quick-reply" onclick="insertQuickReply('Hola, te escribo por el anuncio. ¿Sigue vigente?')">Anuncio vigente</button>
-          <button type="button" class="quick-reply" onclick="insertQuickReply('Genial, pasame más data y vemos cómo seguimos.')">Pedir data</button>
-        </div>
-      </div>
-      </div>
       <div class="composer-disabled-note" id="composer-note">Seleccioná una conversación para escribir.</div>
       <div class="chat-input-wrap">
         <textarea id="chat-input" aria-label="Tu mensaje" placeholder="Escribí un mensaje..." rows="1" maxlength="1000" onkeydown="handleKey(event)" oninput="autoResize(this); updateComposerState()"></textarea>
@@ -504,9 +487,13 @@
     document.body.classList.toggle('chat-short', alto < 450);
   }
 
+  function conversacionVisible() {
+    return innerWidth > 900 || document.body.classList.contains('chat-open') ? convActiva : null;
+  }
+
   function actualizarVista(forzarLista = false) {
     if (document.hidden || !lecturaIdentidadVigente()) return;
-    const hiloVisible = convActiva && (innerWidth > 900 || document.body.classList.contains('chat-open'));
+    const hiloVisible = conversacionVisible();
     if (hiloVisible) cargarMensajes(false);
     if ((forzarLista || !hiloVisible || innerWidth > 900) && (forzarLista || Date.now() - ultimaLista >= 12000)) cargarConversaciones();
     programarLectura();
@@ -648,7 +635,10 @@
   window.addEventListener('buscarte:lecturachange', () => { calcularNuevos(); });
   window.addEventListener('focus', () => actualizarVista(true));
   window.addEventListener('online', () => actualizarVista(true));
-  window.addEventListener('resize', () => { ajustarAltoChat(); programarLectura(); });
+  window.addEventListener('resize', () => {
+    ajustarAltoChat(); programarLectura();
+    window.BuscARTEAvisos?.conversation(conversacionVisible()?.id || '');
+  });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') actualizarVista(true); else clearTimeout(lecturaTimer); });
   window.addEventListener('buscarte:sessionchange', () => {
     if (!lecturaIdentidadVigente()) {
@@ -656,6 +646,7 @@
       unreadMessages = []; pintarNuevos();
       if (listaCargada || convActiva) {
         conversaciones = []; perfilesPorId = {}; anunciosPorId = {}; convActiva = null;
+        window.BuscARTEAvisos?.conversation('');
         mensajesCargados = []; borradoresChat.clear(); listaCargada = false; ultimaListaHTML = null;
         document.getElementById('chat-input').value = '';
         document.getElementById('chat-messages').replaceChildren();
@@ -782,6 +773,7 @@
     if (convActiva && String(convActiva.id) !== String(conv.id)) borradoresChat.set(String(convActiva.id),document.getElementById('chat-input').value);
     if (!convActiva || String(convActiva.id) !== String(conv.id)) document.getElementById('chat-input').value = borradoresChat.get(String(conv.id)) || '';
     convActiva = conv;
+    window.BuscARTEAvisos?.conversation(conv.id);
     chatModeracion.setTarget({perfilId:conv.otroId,conversacionId:conv.id,nombre:conv.nombre});
     document.querySelectorAll('.conv-item').forEach(i => i.classList.toggle('active', String(i.dataset.convId) === String(conv.id)));
     document.getElementById('chat-panel').classList.add('mobile-visible');
@@ -789,7 +781,6 @@
     ajustarAltoChat();
     document.getElementById('chat-header').style.display = 'flex';
     document.getElementById('chat-input-area').style.display = 'block';
-    document.getElementById('quick-replies')?.classList.add('visible');
     document.getElementById('composer-note')?.classList.remove('visible');
     updateComposerState();
 
@@ -999,15 +990,6 @@
   }
 
 
-  function insertQuickReply(text) {
-    const input = document.getElementById('chat-input');
-    if (!input || input.readOnly) return;
-    input.value = text;
-    autoResize(input);
-    updateComposerState();
-    input.focus();
-  }
-
   function updateComposerState() {
     const input = document.getElementById('chat-input');
     const btn = document.getElementById('chat-send-btn');
@@ -1019,7 +1001,6 @@
     }
     const restricted = chatModeracion.state.status === 'restricted';
     if (input) input.readOnly = restricted;
-    document.querySelectorAll('.quick-reply').forEach(button => { button.disabled = restricted; });
     if (btn) btn.disabled = enviandoMensaje || !convActiva || !input || !input.value.trim() || !chatModeracion.canSend(convActiva.otroId);
   }
 
@@ -1029,6 +1010,7 @@
     document.getElementById('chat-options').open = false;
     document.getElementById('chat-panel').classList.remove('mobile-visible');
     document.body.classList.remove('chat-open');
+    window.BuscARTEAvisos?.conversation('');
     document.querySelector('.conv-item.active')?.focus({preventScroll:true});
     if (!PREVIEW_MODE) cargarConversaciones();
   }

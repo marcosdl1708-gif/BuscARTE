@@ -1415,6 +1415,7 @@
 </div>
 </div>
 <button class="mobile-filter-btn" id="mobile-filter-btn-an" onclick="toggleMobileFiltersAn()" aria-controls="anuncios-filters-panel" aria-expanded="false">⚙ Filtros</button>
+<div class="saved-search-entry" data-search-source="anuncios" hidden><button type="button" class="saved-search-button">Guardar búsqueda</button><span role="status"></span></div>
 
 <div class="tipo-tabs">
 <button class="tipo-tab active" onclick="setTab(this,'todos')">Todos</button>
@@ -3543,5 +3544,7 @@ if ('serviceWorker' in navigator) {
 <script src="/assets/js/escena.js"></script>
 <script src="/assets/js/escena-fondos.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<link rel="stylesheet" href="/assets/css/busquedas-guardadas.css">
+<script src="/assets/js/busquedas-guardadas.js"></script>
 </body>
 </html>
