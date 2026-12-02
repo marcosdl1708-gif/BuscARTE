@@ -257,8 +257,11 @@
     letter-spacing:.04em;cursor:none;transition:opacity .2s;width:100%;
   }
   .btn-send:hover { opacity:.85; }
-  .login-note { font-size:.7rem;color:var(--gris2);text-align:center;line-height:1.5; }
-  .login-note a { color:var(--neon);text-decoration:none; }
+  .login-note { display:grid;gap:.5rem; }
+  .login-note a { display:flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .8rem;border:1px solid var(--gris3);border-radius:6px;color:var(--blanco);font-size:.9rem;text-align:center;text-decoration:none; }
+  .login-note a:first-child { background:var(--neon);border-color:var(--neon);color:var(--negro);font-weight:700; }
+  .login-note a:focus-visible { outline:2px solid var(--neon);outline-offset:3px; }
+  .contact-form #profile-send-error:empty { display:none; }
 
   /* MÚSICOS SIMILARES */
   .similar-list { display:flex;flex-direction:column;gap:0; }
@@ -873,7 +876,7 @@
         <div class="match-big-label" style="display:none">afinidad</div>
       </div>
       <a class="btn-contact" id="edit-profile-link" href="buscARTE_perfil.html" hidden>Editar mi perfil →</a>
-      <button type="button" class="btn-contact" id="contact-profile-btn" onclick="enfocarContacto()" hidden>Contactar →</button>
+      <a class="btn-contact" id="contact-profile-btn" href="#contact-card" hidden>Contactar →</a>
       <button class="btn-save" id="save-btn" onclick="toggleSave()" hidden>♡ Guardar perfil</button>
       <button class="btn-save" id="share-btn" onclick="compartirPerfil()" style="border-color:var(--gris2)" hidden>↗ Compartir perfil</button>
     </div>
@@ -959,7 +962,7 @@
         <textarea placeholder="Escribí tu mensaje..." aria-label="Mensaje para este perfil" maxlength="1000"></textarea>
         <button class="btn-send" onclick="sendMessage()" disabled>Enviar →</button>
         <p id="profile-send-error" role="alert"></p>
-        <p class="login-note"><a href="buscARTE_login.html" data-auth-return="contact">Ingresá para escribirle</a> o <a href="buscARTE_registro.html" data-auth-return="contact">registrate gratis</a>.</p>
+        <div class="login-note"><a href="buscARTE_login.html" data-auth-return="contact">Ingresá para escribirle</a><a href="buscARTE_registro.html" data-auth-return="contact">Crear una cuenta gratis</a></div>
       </div>
     </div>
 
@@ -988,6 +991,8 @@
   let enviandoContacto = false;
   let ultimoContactoMostrado = '';
   const borradoresContacto = new Map();
+  const retornoContacto = location.hash === '#contact-card' ? new AbortController() : null;
+  let focoContactoProgramado = false;
   const perfilModeracion = window.BuscARTEModeracion.create({mount:'#profile-moderation',onChange:actualizarEstadoEnvioPerfil});
 
   function actualizarEstadoEnvioPerfil() {
@@ -995,6 +1000,28 @@
     const textarea = document.querySelector('.contact-form textarea');
     textarea.readOnly = perfilModeracion.state.status === 'restricted';
     send.disabled = enviandoContacto || (!send.dataset.delivered && !perfilModeracion.canSend(perfilCargado?.id));
+    programarFocoRetorno();
+  }
+
+  function programarFocoRetorno() {
+    if (!retornoContacto || retornoContacto.signal.aborted || focoContactoProgramado || document.readyState !== 'complete') return;
+    focoContactoProgramado = true;
+    requestAnimationFrame(() => {
+      focoContactoProgramado = false;
+      if (retornoContacto.signal.aborted || location.hash !== '#contact-card' || document.hidden || !perfilAjenoDisponible()) return;
+      if (window.BuscARTESesion.status === 'pending' || ['idle','checking'].includes(perfilModeracion.state.status)) return;
+      retornoContacto.abort();
+      if (document.querySelector('dialog[open]') || (document.activeElement && document.activeElement !== document.body)) return;
+      enfocarContacto();
+    });
+  }
+  if (retornoContacto) {
+    // El navegador puede reasignar el foco al resolver el fragmento antes de load.
+    window.addEventListener('load', programarFocoRetorno, {once:true,signal:retornoContacto.signal});
+    for (const tipo of ['pointerdown','keydown','wheel','touchstart']) {
+      document.addEventListener(tipo, () => retornoContacto.abort(), {capture:true,passive:true,signal:retornoContacto.signal});
+    }
+    window.addEventListener('pagehide', () => retornoContacto.abort(), {once:true,signal:retornoContacto.signal});
   }
 
   function volverAResultados(event) {
@@ -1089,6 +1116,17 @@
     show('edit-profile-link', own);
     show('contact-profile-btn', ready && !own);
     show('contact-card', ready && !own);
+    if (ready && !own) {
+      const contact = document.getElementById('contact-profile-btn');
+      contact.textContent = uid ? 'Contactar →' : 'Ingresá para escribirle →';
+      contact.href = uid ? '#contact-card' : window.BuscARTESesion.authLink('buscARTE_login.html', location.pathname + location.search + '#contact-card');
+    }
+    for (const item of document.querySelectorAll('#mobile-bottom-nav .mbn-item')) {
+      const current = ready && item.dataset.page === (own ? 'perfil' : 'busqueda');
+      item.classList.toggle('active', current);
+      if (current) item.setAttribute('aria-current', own ? 'page' : 'location');
+      else item.removeAttribute('aria-current');
+    }
     show('save-btn', ready && !own && !!uid);
     show('share-btn', ready);
     show('report-link', ready && !own);
@@ -1133,9 +1171,15 @@
     actualizarAccionesPerfil();
     if (!perfilAjenoDisponible()) return;
     document.getElementById('contact-card').scrollIntoView({ behavior:'auto', block:'center' });
+    if (['restricted','unavailable'].includes(perfilModeracion.state.status)) { perfilModeracion.focusStatus(); return; }
     const control = sesionPerfilId() ? '.contact-form textarea' : '.contact-form .login-note a';
     document.querySelector(control).focus({ preventScroll:true });
   }
+  document.getElementById('contact-profile-btn').addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !sesionPerfilId()) return;
+    event.preventDefault();
+    enfocarContacto();
+  });
   window.addEventListener('storage', event => {
     if (!event.key || ['ba_logged', 'ba_user_id'].includes(event.key)) refrescarAccionesPerfil();
   });
@@ -1713,9 +1757,6 @@
       const miReferentes=miMusica?.referentes || ''
       const miGeneros=miMusica?.generos || ''
       const afinidadEl = document.querySelector('.match-big')
-      if (location.hash === '#contact-card' && !esPerfilPropio()) {
-        requestAnimationFrame(enfocarContacto)
-      }
       if (afinidadEl && miMusica && suMusica && p.id !== parseInt(leerCachePerfil('ba_user_id'))) {
         const misRef = miReferentes.toLowerCase().split(',').map(r=>r.trim()).filter(Boolean)
         const susRef = (suMusica.referentes||'').toLowerCase().split(',').map(r=>r.trim()).filter(Boolean)
@@ -1772,7 +1813,7 @@
     // Si no está logueado, redirigir al login
     if (!miId) {
       alert('Necesitás estar registrado para enviar mensajes.')
-      window.location.href = 'buscARTE_login.html'
+      window.location.href = document.querySelector('.login-note a').href
       return
     }
     if (!perfilModeracion.canSend(paraId)) { actualizarEstadoEnvioPerfil(); perfilModeracion.focusStatus(); return }
@@ -1806,9 +1847,9 @@
       btn.dataset.delivered = 'true'
       setTimeout(()=>{
         if (!mismoContacto()) return
-        btn.textContent = 'Ver en mensajes →'
+        btn.textContent = 'Ver conversación →'
         btn.style.background = ''
-        btn.onclick = () => window.location.href = 'buscARTE_mensajes.html'
+        btn.onclick = () => { if (mismoContacto()) window.location.href = 'buscARTE_mensajes.html?con=' + encodeURIComponent(paraId) }
         btn.disabled = false
       }, 1500)
 
@@ -1900,10 +1941,6 @@
   var el = document.getElementById('mbnp-perfil');
   if(el && uid) el.href = 'buscARTE_perfil_publico.html?id='+uid;
   else if(el) el.href = 'buscARTE_login.html';
-  var path = window.location.pathname.split('/').pop();
-  document.querySelectorAll('.mbn-item[data-page]').forEach(function(a){
-    if(path.indexOf(a.dataset.page) !== -1) a.style.color='#d4f53c';
-  });
 })();
 function toggleMbnPanel(){
   document.getElementById('mbn-panel').classList.toggle('open');

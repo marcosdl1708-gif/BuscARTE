@@ -14,7 +14,6 @@
     } catch (_) {}
   }
   const $ = selector => document.querySelector(selector);
-  const names = {musica:'Música',actuacion:'Actuación & escena',audiovisual:'Audiovisual & fotografía',modelaje:'Modelaje',diseno:'Diseño & artes visuales',tatuaje:'Tatuaje & arte corporal',danza:'Danza',maquillaje:'Maquillaje, vestuario & FX',circo:'Circo & artes escénicas',escritura:'Escritura & guión'};
   const store = (name, key, value) => { try { const storage=window[name];if(value === undefined)return storage.getItem(key); storage.setItem(key,value); } catch (_) {} };
 
   function home() {
@@ -87,20 +86,8 @@
     window.addEventListener('pageshow',()=>{activeId='';refresh();});refresh();
   }
 
-  function search() {
-    const intro=$('#search-intro'), switcher=$('#section-switcher');
-    if(!intro || !switcher)return;
-    const kicker=intro.querySelector('.intro-kicker');if(kicker)kicker.textContent='La escena, cerca tuyo';
-    const chooser=document.createElement('details');chooser.className='ba-rubro-chooser';
-    const wide=matchMedia('(min-width:901px)');chooser.open=wide.matches;
-    chooser.innerHTML='<summary><span>Explorar otra disciplina</span><strong></strong></summary>';
-    const update=()=>{const key=new URLSearchParams(location.search).get('rubro') || 'musica';chooser.querySelector('strong').textContent=(names[key] || 'Todas las disciplinas')+' ⌄';};
-    update();switcher.before(chooser);chooser.append(switcher);
-    new MutationObserver(update).observe(html,{attributes:true,attributeFilter:['style']});
-    wide.addEventListener('change',event=>{chooser.open=event.matches;});
-  }
   function init() {
-    home();search();
+    home();
     const ai=$('.profile-hero .ai-label');if(ai)ai.textContent='Presentación';
     const saved=$('#save-btn');
     if(saved){const reflect=()=>{saved.dataset.a2Saved=/♥/.test(saved.textContent);};reflect();new MutationObserver(reflect).observe(saved,{childList:true,subtree:true,characterData:true});}

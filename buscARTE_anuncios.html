@@ -1468,6 +1468,8 @@
   const rubroFiltro = RUBROS_VALIDOS_ANUN.includes(_rubroParamAnun) ? _rubroParamAnun : null
   // Marketplace es una sección del tablón, nunca una disciplina del autor.
   const marketplaceInicial = ['vende','vendo'].includes(parametrosTablon.get('tipo')) || _rubroParamAnun === 'marketplace'
+  const categoriaInicial = canonicalTipo(parametrosTablon.get('tipo'))
+  const categoriaArtisticaInicial = ['busco','ofrezco','jam','clases'].includes(categoriaInicial)
   const tituloTablonOriginal = document.title
   const RUBRO_COLORS = {
     musica:'#d4f53c', actuacion:'#ff6b5b', audiovisual:'#5b9fff',
@@ -1482,7 +1484,8 @@
   // Rubro inicial: el de la URL, o el rubro de la cuenta (si es un rubro artístico válido), o ninguno (todos)
   const _rubroCuenta = localStorage.getItem('ba_rubro')
   const rubroArtisticoInicial = rubroFiltro || (RUBRO_COLORS[_rubroCuenta] ? _rubroCuenta : null)
-  const rubroInicial = marketplaceInicial ? 'marketplace' : rubroArtisticoInicial
+  const rubroTablonInicial = categoriaArtisticaInicial || _rubroParamAnun === 'todos' ? rubroFiltro : rubroArtisticoInicial
+  const rubroInicial = marketplaceInicial ? 'marketplace' : rubroTablonInicial
   if (rubroInicial && RUBRO_COLORS[rubroInicial]) {
     document.documentElement.style.setProperty('--neon', RUBRO_COLORS[rubroInicial])
   }
@@ -1666,7 +1669,11 @@
     url.searchParams.delete('tipo')
     url.searchParams.delete('rubro')
     if (esMarketplace()) url.searchParams.set('tipo', 'vende')
-    else if (getRubroFiltroEfectivo()) url.searchParams.set('rubro', getRubroFiltroEfectivo())
+    else {
+      if (tipoFiltro !== 'todos') url.searchParams.set('tipo', tipoFiltro)
+      if (getRubroFiltroEfectivo()) url.searchParams.set('rubro', getRubroFiltroEfectivo())
+      else if (tipoFiltro === 'todos' && RUBROS_VALIDOS_ANUN.includes(_rubroCuenta)) url.searchParams.set('rubro', 'todos')
+    }
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   }
 
@@ -1729,7 +1736,7 @@
     }
 
     tipoFiltro = canonicalTipo(uiTipo)
-    if (uiTipo === 'todos') tipoFiltro = 'todos'
+    actualizarURLTablon()
 
     document.querySelectorAll('.filter-panel').forEach(p=>p.classList.remove('active'))
     const panel = document.getElementById(filterPanels[uiTipo] || filterPanels[tipoFiltro] || 'fp-musico')
@@ -2818,7 +2825,7 @@
   }
 
   // ─── FUNCIÓN CENTRAL: actualiza tabs + sidebar + modal según rubro ───
-  function actualizarTabsYSidebar(rubro) {
+  function actualizarTabsYSidebar(rubro, categoriaEnlace = null) {
     // Las TABS de navegación reflejan el tablón que estás mirando (rubro navegado).
     const config = RUBROS_ANUNCIO_CONFIG[rubro] || RUBROS_ANUNCIO_CONFIG.musica
     // La UI de PUBLICAR (sidebar + modal) refleja TU rubro de perfil y tu tipo de cuenta:
@@ -2832,9 +2839,15 @@
         tabsEl.style.display = 'none'
       } else {
         tabsEl.style.display = ''
-        tabsEl.innerHTML = config.tabs.map((tab, i) => {
+        const tabs = [...config.tabs]
+        if (categoriaEnlace && !tabs.some(tab => canonicalTipo(tab.tipo) === categoriaEnlace)) {
+          const solicitada = RUBROS_ANUNCIO_CONFIG.musica.tabs.find(tab => canonicalTipo(tab.tipo) === categoriaEnlace)
+          if (solicitada) tabs.push(solicitada)
+        }
+        tabsEl.innerHTML = tabs.map((tab, i) => {
           const active = i === 0 ? ' active' : ''
-          return `<button class="tipo-tab${active}" onclick="setTab(this,'${tab.tipo}')">${tab.label}</button>`
+          const label = tab.tipo === 'musico' && !getRubroFiltroEfectivo() ? 'Busco artista' : tab.label
+          return `<button class="tipo-tab${active}" onclick="setTab(this,'${tab.tipo}')">${label}</button>`
         }).join('')
       }
     }
@@ -3139,9 +3152,9 @@
     }
     // Los filtros secundarios no viajan de un tablón a otro.
     clearFilters({ reload:false })
-    actualizarURLTablon()
     // Adaptar tabs, sidebar, modal y filtros al rubro seleccionado
     actualizarTabsYSidebar(rubroFiltroActivo || 'musica')
+    actualizarURLTablon()
     renderFiltrosPanel(rubroFiltroActivo || 'musica')
     renderClasesFiltros(rubroFiltroActivo || 'musica')
     renderJamFiltros(rubroFiltroActivo || 'musica')
@@ -3159,7 +3172,7 @@
   // Inicializar el selector de rubro en el modal
   window.addEventListener('DOMContentLoaded', function() {
     // Arrancar tabs y filtros en el rubro inicial (URL param, o el rubro de la cuenta)
-    actualizarTabsYSidebar(rubroInicial || 'musica')
+    actualizarTabsYSidebar(rubroInicial || 'musica', categoriaArtisticaInicial ? categoriaInicial : null)
     renderFiltrosPanel(rubroInicial || 'musica')
     renderClasesFiltros(rubroInicial || 'musica')
     renderJamFiltros(rubroInicial || 'musica')
@@ -3445,12 +3458,10 @@
   async function initAnunciosPage() {
     const versionInicial = anunciosCargaVersion
     await vencerAnunciosViejos();
-    const params = new URLSearchParams(window.location.search)
-    const tipoParam = canonicalTipo(params.get('tipo'))
     // Una navegación ya iniciada mientras llegaba la RPC no debe reiniciarse.
     if (versionInicial === anunciosCargaVersion) {
-      if (tipoParam && tipoParam !== 'todos') {
-        const uiTipo = tipoParam === 'busco' ? 'musico' : tipoParam
+      if (categoriaArtisticaInicial) {
+        const uiTipo = categoriaInicial === 'busco' ? 'musico' : categoriaInicial
         setTab(null, uiTipo)
       } else {
         cargarAnuncios(false)

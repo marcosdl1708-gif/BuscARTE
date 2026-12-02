@@ -343,8 +343,8 @@
     transition: background 0.3s;
   }
   .step:hover { background: var(--negro2); }
-  .step-marketplace { display:block;color:inherit;text-decoration:none; }
-  .step-marketplace:focus-visible { outline:2px solid var(--neon);outline-offset:-4px; }
+  a.step { display:block;color:inherit;text-decoration:none; }
+  a.step:focus-visible { outline:2px solid var(--neon);outline-offset:-4px; }
   .step::before {
     content: attr(data-num);
     position: absolute;
@@ -941,21 +941,21 @@
   </div>
 
   <div class="steps reveal">
-    <button type="button" class="step" data-num="01" onclick="irA('buscARTE_busqueda.html')" style="cursor:pointer">
+    <a class="step" data-num="01" href="buscARTE_busqueda.html">
       <span class="step-icon">🎸</span>
       <span class="step-title">Buscá artistas</span>
       <span class="step-desc">Explorá perfiles por rubro y zona para encontrar con quién crear.</span>
-    </button>
-    <button type="button" class="step" data-num="02" onclick="irA('buscARTE_anuncios.html')" style="cursor:pointer">
+    </a>
+    <a class="step" data-num="02" href="buscARTE_anuncios.html?tipo=busco">
       <span class="step-icon">📋</span>
       <span class="step-title">Mirá oportunidades</span>
-      <span class="step-desc">Encontrá búsquedas, ofrecé tu trabajo o publicá una oportunidad.</span>
-    </button>
-    <button type="button" class="step" data-num="03" onclick="irA('buscARTE_anuncios.html?tipo=jam')" style="cursor:pointer">
+      <span class="step-desc">Encontrá proyectos que buscan artistas y colaboradores.</span>
+    </a>
+    <a class="step" data-num="03" href="buscARTE_anuncios.html?tipo=jam">
       <span class="step-icon">🥁</span>
       <span class="step-title">Compartí una jam</span>
       <span class="step-desc">Buscá encuentros para tocar o invitá a otros músicos a sumarse.</span>
-    </button>
+    </a>
     <a class="step step-marketplace" id="home-marketplace" data-num="04" href="buscARTE_anuncios.html?tipo=vende" style="cursor:pointer">
       <span class="step-icon">🎛️</span>
       <div class="step-title">Comprá y vendé</div>
@@ -1196,14 +1196,6 @@
     if (genero) params.set('genero', genero)
     if (provincia) params.set('provincia', provincia)
     window.location.href = 'buscARTE_busqueda.html' + (params.toString() ? '?' + params.toString() : '')
-  }
-
-  function irA(url) {
-    if (localStorage.getItem('ba_logged') !== '1') {
-      window.location.href = 'buscARTE_registro.html'
-    } else {
-      window.location.href = url
-    }
   }
 
   // CARGAR STATS REALES

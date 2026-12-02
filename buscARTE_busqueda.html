@@ -350,7 +350,6 @@
 
 
 
-  /* CODEO VISUAL V2: menos ruido, más mapa mental de la plataforma */
   .search-intro {
     border:1px solid #1c1c1c;
     background:linear-gradient(135deg, rgba(212,245,60,.055), rgba(255,255,255,.018) 38%, rgba(8,8,8,.65));
@@ -359,26 +358,6 @@
     position:relative;
     overflow:hidden;
   }
-  .search-intro::after {
-    content:attr(data-bg-text);
-    position:absolute;
-    right:-.35rem;
-    bottom:-1.1rem;
-    font-family:var(--font-display);
-    font-size:4.7rem;
-    line-height:1;
-    color:transparent;
-    -webkit-text-stroke:1px rgba(255,255,255,.045);
-    pointer-events:none;
-  }
-  .intro-kicker {
-    color:var(--neon);
-    font-size:.64rem;
-    letter-spacing:.18em;
-    text-transform:uppercase;
-    margin-bottom:.55rem;
-  }
-  .intro-row { display:flex;align-items:flex-end;justify-content:space-between;gap:1.2rem;position:relative;z-index:1; }
   .intro-title {
     font-family:var(--font-display);
     font-size:clamp(1.75rem, 3vw, 3.15rem);
@@ -386,26 +365,6 @@
     line-height:.92;
     margin-bottom:.55rem;
   }
-  .intro-title span { color:var(--neon); }
-  .intro-copy {
-    color:var(--gris);
-    font-size:.88rem;
-    line-height:1.6;
-    max-width:680px;
-  }
-  .intro-copy strong { color:var(--blanco);font-weight:400; }
-  .intro-cta {
-    border:1px solid rgba(212,245,60,.5);
-    color:var(--neon);
-    text-decoration:none;
-    padding:.72rem 1rem;
-    font-size:.72rem;
-    letter-spacing:.1em;
-    text-transform:uppercase;
-    white-space:nowrap;
-    transition:background .18s,border-color .18s;
-  }
-  .intro-cta:hover { background:rgba(212,245,60,.07);border-color:var(--neon); }
   .section-switcher {
     display:grid;
     grid-template-columns:repeat(5, 1fr);
@@ -434,27 +393,11 @@
     line-height:1.3;
     word-break:break-word;
   }
-  .section-tab-anuncios {
-    grid-column: 1 / -1;
-    border-top:1px solid #2a2a2a;
-    font-size:.68rem;
-    opacity:.7;
-    padding:.6rem;
-  }
-  .section-tab-anuncios:hover { opacity:1; }
   .section-tab:hover { color:var(--blanco);background:#151515; }
   .section-tab.active { background:var(--neon);color:var(--negro);font-weight:700; }
-  .section-tab small { display:block;font-size:.56rem;opacity:.72;letter-spacing:.05em;text-transform:none;font-weight:400; }
   .results-header.compact {
     margin-bottom:.95rem;
     padding-bottom:1rem;
-  }
-  .results-label {
-    font-size:.62rem;
-    color:var(--gris2);
-    letter-spacing:.16em;
-    text-transform:uppercase;
-    margin-bottom:.25rem;
   }
   .filter-hint {
     display:block;
@@ -530,14 +473,9 @@
   .list-view .ad-bridge-card { display:flex !important; }
   @media (max-width:900px) {
     .search-intro { padding:1rem;margin-bottom:1rem; }
-    .search-intro::after { display:none; }
-    .intro-row { flex-direction:column;align-items:flex-start;gap:.9rem; }
     .intro-title { font-size:1.65rem; }
-    .intro-copy { font-size:.82rem; }
-    .intro-cta { width:100%;text-align:center; }
     .section-switcher { grid-template-columns: repeat(2, 1fr) !important; }
     .section-tab { font-size:.62rem; padding:.6rem .4rem; }
-    .section-tab-anuncios { grid-column: 1 / -1 !important; }
     .section-tab.active { grid-column: unset; }
     .ad-bridge-card { flex-direction:column;align-items:flex-start;padding:1rem; }
     .ad-bridge-actions { width:100%;display:grid;grid-template-columns:1fr; }
@@ -564,6 +502,64 @@
     .nav-dropdown { display: none !important; }
   }
 
+  #search-intro {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(14rem,22rem);
+    align-items:start; gap:1rem; padding:1rem 1.15rem; margin-bottom:.75rem;
+  }
+  #intro-title {
+    align-self:center; position:relative; margin:0;
+    font-size:clamp(1.55rem,3vw,2.4rem); line-height:1.08;
+  }
+  .directory-tools { display:flex; gap:.55rem; min-width:0; align-items:flex-start; position:relative; }
+  #search-intro .ba-rubro-chooser { flex:1; min-width:0; border:0; margin:0; }
+  #search-intro summary, #mobile-filter-btn {
+    padding:.55rem .8rem; margin:0; min-height:44px; gap:.5rem;
+    color:var(--a2-paper); background:#1c2019; border:1px solid #68715d; border-radius:6px;
+    font:500 .88rem/1.25 var(--font-body); text-transform:none; letter-spacing:normal;
+  }
+  #search-intro summary strong { margin-left:auto; padding:0; color:var(--neon); background:transparent; text-align:right; }
+  #search-intro summary::after { content:''; flex:0 0 .43rem; height:.43rem; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); }
+  #search-intro details[open] summary::after { transform:translateY(2px) rotate(225deg); }
+  #search-intro .section-switcher { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:.4rem; }
+  #search-intro summary:focus-visible, #close-artist-filters:focus-visible, .results-controls :focus-visible { outline:2px solid var(--neon); outline-offset:2px; }
+  .results-area { min-width:0; }
+  .results-area .results-header.compact { gap:.4rem .8rem; margin-bottom:.7rem; padding-bottom:.65rem; }
+  .results-header .results-count { font-size:1.22rem; line-height:1.2; }
+  .results-sub { overflow-wrap:anywhere; }
+  #active-filters:empty, #result-sub:empty { display:none; }
+  .results-controls .sort-select { min-height:44px; max-width:100%; padding:.35rem .5rem; appearance:auto; }
+  .view-toggle { display:flex; gap:.15rem; }
+  .view-toggle .view-btn { min-width:44px; min-height:44px; border-radius:5px; }
+  .view-toggle .view-btn.active { color:var(--neon); background:#23291d; box-shadow:inset 0 0 0 1px #78816a; }
+  #musicians-grid { gap:.55rem; }
+  #close-artist-filters { display:none; }
+  .directory-footer { text-align:center; }
+  @media (max-width:900px) {
+    body:has(#artist-filters.mobile-open) { overflow:hidden; }
+    body > nav:first-of-type { position:sticky; }
+    .nav-search button { min-width:64px; padding:.5rem .65rem; font:600 .88rem var(--font-body); letter-spacing:0; }
+    .top-spacer { display:none; }
+    #search-intro { grid-template-columns:minmax(0,1fr); gap:.7rem; padding:.85rem; margin-bottom:.6rem; }
+    #intro-title { font-size:1.5rem; }
+    #search-intro:has(details[open]) .directory-tools { flex-wrap:wrap; }
+    #search-intro:has(details[open]) details { flex-basis:100%; }
+    #artist-filters.mobile-open {
+      inset:0!important; height:auto!important; z-index:550!important;
+      border-radius:0; padding-top:max(.5rem,env(safe-area-inset-top)); overscroll-behavior:contain;
+    }
+    #artist-filters .filter-header { gap:.8rem; align-items:center; }
+    #artist-filters .filter-title { margin-right:auto; }
+    #close-artist-filters { display:block; min-height:44px; background:transparent; border:1px solid #868e79; color:var(--a2-paper); border-radius:6px; padding:.45rem .8rem; font:inherit; }
+    .mobile-show-results-wrap { padding-bottom:max(1rem,env(safe-area-inset-bottom))!important; margin:0; }
+    .results-area .results-header.compact { flex-wrap:wrap; }
+    .results-controls { margin-left:auto; }
+    #musicians-grid { gap:.5rem!important; }
+    #musicians-grid.list-view .musician-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:center; padding:.7rem!important; }
+    #musicians-grid.list-view .card-top { min-width:0; gap:.5rem; }
+    #musicians-grid.list-view :is(.card-bio,.card-tags,.ba-profile-initial) { display:none; }
+    #musicians-grid.list-view .card-footer { padding:0; }
+    #musicians-grid.list-view .card-cta { padding:.5rem; display:inline-flex; align-items:center; }
+  }
 </style>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0a0a0a">
@@ -587,8 +583,8 @@
 <nav>
   <a href="index.html" class="nav-logo">busc<span>ARTE</span></a>
   <div class="nav-search">
-    <input type="text" id="main-search" placeholder="Ej: bajista de jazz en Palermo...">
-    <button onclick="doSearch()">BUSCAR</button>
+    <input type="text" id="main-search" aria-label="Buscar en el directorio de artistas" placeholder="Bajista de jazz en Palermo">
+    <button onclick="doSearch()">Buscar</button>
   </div>
   <div class="nav-right">
     <ul class="nav-links" style="margin-right:.8rem">
@@ -623,17 +619,15 @@
 
 <div class="layout">
 
-  <aside class="filters-panel">
+  <aside class="filters-panel" id="artist-filters" aria-labelledby="filters-title">
     <div class="filter-header">
-      <div class="filter-title">Filtros</div>
+      <div class="filter-title" id="filters-title">Filtros</div>
       <button class="filter-clear" onclick="clearFilters()">Limpiar</button>
+      <button type="button" id="close-artist-filters" onclick="closeMobileFilters()">Cerrar</button>
     </div>
-    <!-- Filtros dinámicos por rubro — se renderizan via initBusqueda() -->
-    <div id="filters-rubro-principal"></div>
-    <div class="filter-divider"></div>
     <!-- Ubicación — estática para todos los rubros -->
     <div class="filter-group">
-      <span class="filter-group-label">Ubicación</span>
+      <label class="filter-group-label" for="ciudad-select">Ubicación</label>
       <select id="ciudad-select" style="margin-bottom:.6rem" onchange="setCiudad(this.value)">
         <option selected>Todo el país</option>
         <option>Buenos Aires (CABA)</option>
@@ -646,8 +640,10 @@
         <option>Tucumán</option>
         <option>Salta</option>
       </select>
-      <input type="text" id="barrio-input" placeholder="Barrio / zona (ej: Almagro)" oninput="setBarrio(this.value)">
+      <input type="text" id="barrio-input" aria-label="Barrio o zona" placeholder="Barrio / zona (ej: Almagro)" oninput="setBarrio(this.value)">
     </div>
+    <div class="filter-divider"></div>
+    <div id="filters-rubro-principal"></div>
     <div class="filter-divider"></div>
     <!-- Filtros extra por rubro (referentes para música, etc.) -->
     <div id="filters-rubro-extra"></div>
@@ -659,40 +655,35 @@
   
 
   <div class="results-area">
-    <section class="search-intro" id="search-intro" aria-label="Explorar buscARTE" data-bg-text="ARTISTAS">
-      <div class="intro-kicker">Explorá sin registrarte</div>
-      <div class="intro-row">
-        <div>
-          <h1 class="intro-title" id="intro-title">Encontrá <span id="intro-rubro-span">artistas</span><br>y movete por la escena.</h1>
-          <p class="intro-copy" id="intro-copy">Buscá perfiles por rubro, zona y especialidad. Y si no aparece lo que necesitás, también podés ir directo a <strong>anuncios o publicar gratis</strong>.</p>
-          <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
-        </div>
-        <a class="intro-cta" href="buscARTE_anuncios.html">Ver anuncios →</a>
+    <section class="search-intro" id="search-intro" aria-labelledby="intro-title">
+      <h1 class="intro-title" id="intro-title">Buscar artistas</h1>
+      <div class="directory-tools">
+        <details class="ba-rubro-chooser">
+          <summary><span>Rubro</span> <strong id="directory-rubro">Música</strong></summary>
+          <div class="section-switcher" id="section-switcher"></div>
+        </details>
+        <button type="button" class="mobile-filter-btn" id="mobile-filter-btn" onclick="toggleMobileFilters()" aria-controls="artist-filters" aria-expanded="false">Filtros</button>
       </div>
-      <!-- Selector de rubros — se rellena por initBusqueda() -->
-      <div class="section-switcher" id="section-switcher"></div>
     </section>
 
     <div class="results-header compact">
-      <div>
-        <div class="results-label">Resultados</div>
-        <div class="results-count"><span id="result-num">—</span> <span id="result-label">artistas</span></div>
-        <div class="results-sub" id="result-sub">todos los artistas</div>
+      <div role="status" aria-atomic="true">
+        <div class="results-count"><span id="result-num">—</span> <span id="result-label">perfiles</span></div>
+        <div class="results-sub" id="result-sub"></div>
       </div>
       <div class="results-controls">
-        <select class="sort-select" id="sort-select">
+        <select class="sort-select" id="sort-select" aria-label="Ordenar los resultados">
           <option value="afinidad">Mayor afinidad</option>
           <option value="recientes">Más recientes</option>
           <option value="nombre">Nombre A-Z</option>
         </select>
-        <div class="view-toggle">
-          <button class="view-btn active" id="btn-grid" onclick="setView('grid')" title="Grilla">⊞</button>
-          <button class="view-btn" id="btn-list" onclick="setView('list')" title="Lista">☰</button>
+        <div class="view-toggle" role="group" aria-label="Vista de resultados">
+          <button type="button" class="view-btn active" id="btn-grid" onclick="setView('grid')" aria-pressed="true" aria-label="Vista en grilla" title="Grilla">⊞</button>
+          <button type="button" class="view-btn" id="btn-list" onclick="setView('list')" aria-pressed="false" aria-label="Vista en lista" title="Lista">☰</button>
         </div>
       </div>
     </div>
 
-    <button class="mobile-filter-btn" id="mobile-filter-btn" onclick="toggleMobileFilters()">⚙ Filtros</button>
     <div class="active-filters" id="active-filters"></div>
     <div class="saved-search-entry" data-search-source="perfiles" hidden><button type="button" class="saved-search-button">Guardar búsqueda</button><span role="status"></span></div>
 
@@ -704,6 +695,9 @@
 
     <div class="load-more">
       <button class="btn-load" id="btn-load-more" onclick="loadMore()" style="display:none">Cargar más →</button>
+    </div>
+    <div class="directory-footer">
+      <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     </div>
   </div>
 </div>
@@ -727,16 +721,14 @@
   // ═══════════════════════════════════════
   const RUBROS_BUSQUEDA_CONFIG = {
     musica: {
-      emoji:'🎵', label:'Músicos', labelSingular:'músico', bgText:'MUSICOS', color:'#d4f53c',
-      introSpan:'músicos y equipo técnico',
-      introCopy:'Buscá perfiles por instrumento o rol técnico, género, zona o referentes.',
-      searchPlaceholder:'Ej: bajista de jazz en Palermo...',
+      emoji:'🎵', label:'Músicos', labelSingular:'músico', color:'#d4f53c',
+      searchPlaceholder:'Bajista de jazz en Palermo',
       cardSubtitle: p => p.instrumento || 'Músico',
       cardTags: p => splitList(p.generos).slice(0,3),
       cardRefs: p => splitList(p.referentes).slice(0,3),
       filtrosPrincipales: [
         { label:'Instrumento / Rol', hint:'Elegí uno o varios.', chips:['Guitarra','Bajo','Batería','Teclado','Voz / Canto','Saxo','Violín','Cello','Trompeta','Flauta','Percusión','DJ/Prod.','Bandoneón','Charango','Arpa','Acordeón','Contrabajo','Clarinete','Cajón','Bombo leguero','Quena / Zampoña','Ukelele','Técnico de sonido','Operador de sonido FOH','Operador de sonido de monitores','Operador de iluminación','Stage / Asistente de escenario','Stage Manager','Compositor / Arreglador','Productor','Mix & Mastering','Manager','Otro'] },
-        { label:'Género', hint:'También podés escribir directo en el buscador.', chips:['Rock','Rock Nacional','Metal','Jazz','Folklore','Tango','Cumbia','Indie','Pop','Electrónica','R&B','Rap / Hip Hop','Funk','Soul','Reggae','Punk','Blues','Prog','Bossanova','Clásica','House','Tech House','Techno','Trance','Melodic House & Techno','Otro'] },
+        { label:'Género', hint:'También podés escribir directo en el buscador.', chips:['Rock','Rock Nacional','Metal','Jazz','Folklore','Tango','Cumbia','Indie','Pop','Electrónica','R&B','Rap / Hip Hop','Funk','Soul','Reggae','Punk','Blues','Prog','Bossanova','Clásica','House','Tech House','Techno','Trance','Melodic House & Techno','Otro género'] },
         { label:'Busca', chips:['Banda','Sesiones','Zapada','Proyecto','Clases'] },
       ],
       filtrosExtra: [
@@ -744,132 +736,114 @@
       ]
     },
     actuacion: {
-      emoji:'🎭', label:'Actores & escena', labelSingular:'artista de escena', bgText:'ACTORES', color:'#ff6b5b',
-      introSpan:'actores',
-      introCopy:'Buscá perfiles por rol, tipo de escena y zona.',
-      searchPlaceholder:'Ej: actor de comedia en Buenos Aires...',
+      emoji:'🎭', label:'Actores & escena', labelSingular:'artista de escena', color:'#ff6b5b',
+      searchPlaceholder:'Actor de comedia en Buenos Aires',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-act') || 'Actor/Actriz',
       cardTags: p => getCamposEspecificosArray(p, 'chips-escena').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Actor/Actriz','Actor de voz / Doblajista','Director','Dramaturgo','Productor teatral','Asistente de dirección'] },
-        { label:'Tipo de escena', chips:['Drama','Comedia','Teatro musical','Stand-up','Impro','Infantil','Experimental','Terror','Monólogo','Circo-teatro'] },
-        { label:'Disponibilidad', chips:['Busco obra/proyecto','Proyecto propio','Disponible castings','Doy clases'] },
+        { field:'chips-rol-act', label:'Rol', chips:['Actor/Actriz','Actor de voz / Doblajista','Director','Dramaturgo','Productor teatral','Asistente de dirección'] },
+        { field:'chips-escena', label:'Tipo de escena', chips:['Drama','Comedia','Teatro musical','Stand-up','Impro','Infantil','Experimental','Terror','Monólogo','Circo-teatro'] },
+        { field:'disponibilidad', label:'Disponibilidad', chips:['Busco obra/proyecto','Proyecto propio','Disponible castings','Doy clases'] },
       ],
       filtrosExtra: []
     },
     audiovisual: {
-      emoji:'🎬', label:'Audiovisual & foto', labelSingular:'artista audiovisual', bgText:'AUDIOVISUAL', color:'#5b9fff',
-      introSpan:'videomakers y fotógrafos',
-      introCopy:'Buscá por rol, especialidad y zona.',
-      searchPlaceholder:'Ej: fotógrafo de moda en Palermo...',
+      emoji:'🎬', label:'Audiovisual & foto', labelSingular:'artista audiovisual', color:'#5b9fff',
+      searchPlaceholder:'Fotógrafo de moda en Palermo',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-av') || 'Audiovisual',
       cardTags: p => getCamposEspecificosArray(p, 'chips-esp-av').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Videomaker','Fotógrafo','Editor','Creador de contenido','Operador de drone','Sonidista'] },
-        { label:'Especialidad', chips:['Publicidad','Cine / Ficción','Videoclip','Documental','YouTube / Podcast','TikTok / Reels','Sesiones musicales','Eventos','Moda','Retrato','Producto','Prensa','Toma aérea / Drone'] },
+        { field:'chips-rol-av', label:'Rol', chips:['Videomaker','Fotógrafo','Editor','Creador de contenido','Operador de drone','Sonidista'] },
+        { field:'chips-esp-av', label:'Especialidad', chips:['Publicidad','Cine / Ficción','Videoclip','Documental','YouTube / Podcast','TikTok / Reels','Sesiones musicales','Eventos','Moda','Retrato','Producto','Prensa','Toma aérea / Drone'] },
       ],
       filtrosExtra: []
     },
     modelaje: {
-      emoji:'👗', label:'Modelos', labelSingular:'modelo', bgText:'MODELOS', color:'#4de8c4',
-      introSpan:'modelos',
-      introCopy:'Buscá por tipo de trabajo, género y zona.',
-      searchPlaceholder:'Ej: modelo editorial en Buenos Aires...',
+      emoji:'👗', label:'Modelos', labelSingular:'modelo', color:'#4de8c4',
+      searchPlaceholder:'Modelo editorial en Buenos Aires',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-tipo-modelo') || 'Modelo',
       cardTags: p => getCamposEspecificosArray(p, 'chips-genero-modelo').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Tipo de trabajo', chips:['Editorial','Publicidad','Pasarela','Artístico','Eventos','Contenido para redes','Plus size'] },
-        { label:'Género', chips:['Hombre','Mujer','No binario'] },
+        { field:'chips-tipo-modelo', label:'Tipo de trabajo', chips:['Editorial','Publicidad','Pasarela','Artístico','Eventos','Contenido para redes','Plus size'] },
+        { field:'chips-genero-modelo', label:'Género', chips:['Hombre','Mujer','No binario'] },
       ],
       filtrosExtra: []
     },
     diseno: {
-      emoji:'✏️', label:'Diseño & artes', labelSingular:'artista visual', bgText:'DISEÑO', color:'#ffaa5b',
-      introSpan:'diseñadores y artistas',
-      introCopy:'Buscá por rol, estilo y zona.',
-      searchPlaceholder:'Ej: ilustrador manga en Córdoba...',
+      emoji:'✏️', label:'Diseño & artes', labelSingular:'artista visual', color:'#ffaa5b',
+      searchPlaceholder:'Ilustrador manga en Córdoba',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-dis') || 'Diseñador / Artista',
       cardTags: p => getCamposEspecificosArray(p, 'chips-estilo-dis').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Ilustrador / Dibujante','Diseñador gráfico','Diseñador UX/UI','Animador 2D/3D','Concept artist','Pintor','Muralista','Escultor'] },
-        { label:'Estilo', chips:['Realismo','Cartoon','Manga','Vectorial','Pixel art','Acuarela','Lineal','Street art / Graffiti','Abstracto','Surrealista'] },
-        { label:'Soporte', chips:['Digital','Físico','Ambos'] },
+        { field:'chips-rol-dis', label:'Rol', chips:['Ilustrador / Dibujante','Diseñador gráfico','Diseñador UX/UI','Animador 2D/3D','Concept artist','Pintor','Muralista','Escultor'] },
+        { field:'chips-estilo-dis', label:'Estilo', chips:['Realismo','Cartoon','Manga','Vectorial','Pixel art','Acuarela','Lineal','Street art / Graffiti','Abstracto','Surrealista'] },
+        { field:'chips-soporte-diseno', label:'Soporte', chips:['Digital','Físico','Ambos'] },
       ],
       filtrosExtra: []
     },
     tatuaje: {
-      emoji:'🖋️', label:'Tatuadores', labelSingular:'tatuador/a', bgText:'TATUAJE', color:'#c45bff',
-      introSpan:'tatuadores',
-      introCopy:'Buscá por estilo, tipo de trabajo y zona.',
-      searchPlaceholder:'Ej: tatuador realismo en Palermo...',
+      emoji:'🖋️', label:'Tatuadores', labelSingular:'tatuador/a', color:'#c45bff',
+      searchPlaceholder:'Tatuador realismo en Palermo',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-tatu') || 'Tatuador',
       cardTags: p => getCamposEspecificosArray(p, 'chips-estilo-tatu').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Tatuador','Piercer'] },
-        { label:'Estilo', chips:['Realismo','Blackwork','Tradicional','Japonés','Acuarela','Geométrico','Neo-traditional','Fine line','Trash polka','Lettering','Ignorant style','Chicano','Tribal','Neojaponés'] },
-        { label:'Color', chips:['Blanco y negro','Color','Ambos'] },
+        { field:'chips-rol-tatu', label:'Rol', chips:['Tatuador','Piercer'] },
+        { field:'chips-estilo-tatu', label:'Estilo', chips:['Realismo','Blackwork','Tradicional','Japonés','Acuarela','Geométrico','Neo-traditional','Fine line','Trash polka','Lettering','Ignorant style','Chicano','Tribal','Neojaponés'] },
+        { field:'chips-color-tatu', label:'Color', chips:['Blanco y negro','Color','Ambos'] },
       ],
       filtrosExtra: []
     },
     danza: {
-      emoji:'💃', label:'Bailarines', labelSingular:'bailarín/a', bgText:'DANZA', color:'#5bd4ff',
-      introSpan:'bailarines',
-      introCopy:'Buscá por disciplina, rol y zona.',
-      searchPlaceholder:'Ej: coreógrafo de tango en Buenos Aires...',
+      emoji:'💃', label:'Bailarines', labelSingular:'bailarín/a', color:'#5bd4ff',
+      searchPlaceholder:'Coreógrafo de tango en Buenos Aires',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-dan') || 'Bailarín/a',
       cardTags: p => getCamposEspecificosArray(p, 'chips-disc-dan').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Bailarín/a','Coreógrafo','Profesor de danza','Bailarín de sesión'] },
-        { label:'Disciplina', chips:['Contemporáneo','Urbano / Hip-hop','Tango','Folclore','Ballet','Danza clásica','Salsa / Ritmos latinos','Flamenco','Danza árabe','Danza aérea','Swing','Pole dance','Expresión corporal'] },
-        { label:'Nivel', chips:['Amateur','Semiprofesional','Profesional'] },
+        { field:'chips-rol-dan', label:'Rol', chips:['Bailarín/a','Coreógrafo','Profesor de danza','Bailarín de sesión'] },
+        { field:'chips-disc-dan', label:'Disciplina', chips:['Contemporáneo','Urbano / Hip-hop','Tango','Folclore','Ballet','Danza clásica','Salsa / Ritmos latinos','Flamenco','Danza árabe','Danza aérea','Swing','Pole dance','Expresión corporal'] },
+        { field:'chips-nivel-danza', label:'Nivel', chips:['Amateur','Semiprofesional','Profesional'] },
       ],
       filtrosExtra: []
     },
     maquillaje: {
-      emoji:'💄', label:'Maquillaje & vestuario', labelSingular:'artista de maquillaje', bgText:'MAKEUP', color:'#e8a84a',
-      introSpan:'maquilladores y vestuaristas',
-      introCopy:'Buscá por rol, especialidad y zona.',
-      searchPlaceholder:'Ej: maquillador FX en Buenos Aires...',
+      emoji:'💄', label:'Maquillaje & vestuario', labelSingular:'artista de maquillaje', color:'#e8a84a',
+      searchPlaceholder:'Maquillador FX en Buenos Aires',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-maq') || 'Maquillador/a',
       cardTags: p => getCamposEspecificosArray(p, 'chips-esp-maq').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Maquillador artístico','Maquillador FX / Caracterización','Peluquero artístico','Vestuarista','Diseñador de disfraz / Cosplay','Estilista'] },
-        { label:'Especialidad', chips:['Artístico','Eventos','FX','Teatro / Cine','Cosplay'] },
+        { field:'chips-rol-maq', label:'Rol', chips:['Maquillador artístico','Maquillador FX / Caracterización','Peluquero artístico','Vestuarista','Diseñador de disfraz / Cosplay','Estilista'] },
+        { field:'chips-esp-maq', label:'Especialidad', chips:['Artístico','Eventos','FX','Teatro / Cine','Cosplay'] },
       ],
       filtrosExtra: []
     },
     circo: {
-      emoji:'🎪', label:'Circo & escénicas', labelSingular:'artista de circo', bgText:'CIRCO', color:'#ffdd5b',
-      introSpan:'artistas de circo',
-      introCopy:'Buscá por especialidad, modalidad y zona.',
-      searchPlaceholder:'Ej: malabarista para festival en Rosario...',
+      emoji:'🎪', label:'Circo & escénicas', labelSingular:'artista de circo', color:'#ffdd5b',
+      searchPlaceholder:'Malabarista para festival en Rosario',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-cir') || 'Artista de circo',
       cardTags: p => getCamposEspecificosArray(p, 'chips-mod-cir').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Especialidad', chips:['Acróbata','Malabarista','Payaso','Equilibrista','Trapecista','Titiritero','Zanquero','Mago / Ilusionista','Contorsionista','Artista de fuego'] },
-        { label:'Modalidad', chips:['Calle','Teatro','Eventos privados','Festivales'] },
+        { field:'chips-rol-cir', label:'Especialidad', chips:['Acróbata','Malabarista','Payaso','Equilibrista','Trapecista','Titiritero','Zanquero','Mago / Ilusionista','Contorsionista','Artista de fuego'] },
+        { field:'chips-mod-cir', label:'Modalidad', chips:['Calle','Teatro','Eventos privados','Festivales'] },
       ],
       filtrosExtra: []
     },
     escritura: {
-      emoji:'✍️', label:'Escritores & guionistas', labelSingular:'escritor/a', bgText:'ESCRITURA', color:'#a0d47b',
-      introSpan:'escritores y guionistas',
-      introCopy:'Buscá por rol, formato y zona.',
-      searchPlaceholder:'Ej: letrista para proyecto musical...',
+      emoji:'✍️', label:'Escritores & guionistas', labelSingular:'escritor/a', color:'#a0d47b',
+      searchPlaceholder:'Letrista en Rosario',
       cardSubtitle: p => getCampoEspecifico(p, 'chips-rol-esc') || 'Escritor/a',
       cardTags: p => getCamposEspecificosArray(p, 'chips-formato-esc').slice(0,3),
       cardRefs: () => [],
       filtrosPrincipales: [
-        { label:'Rol', chips:['Guionista','Letrista','Escritor','Libretista teatral','Ghostwriter','Poeta'] },
-        { label:'Formato', chips:['Guion cine / TV','Letra de canción','Obra teatral','Novela / Cuento','Poesía'] },
+        { field:'chips-rol-esc', label:'Rol', chips:['Guionista','Letrista','Escritor','Libretista teatral','Ghostwriter','Poeta'] },
+        { field:'chips-formato-esc', label:'Formato', chips:['Guion cine / TV','Letra de canción','Obra teatral','Novela / Cuento','Poesía'] },
       ],
       filtrosExtra: []
     },
@@ -886,7 +860,8 @@
     'chips-rol-dan':'rol',        'chips-disc-dan':'disciplina',
     'chips-rol-maq':'rol',        'chips-esp-maq':'especialidad',
     'chips-rol-cir':'especialidad','chips-mod-cir':'modalidad',
-    'chips-rol-esc':'rol',        'chips-formato-esc':'formato'
+    'chips-rol-esc':'rol',        'chips-formato-esc':'formato',
+    'chips-soporte-diseno':'soporte', 'chips-color-tatu':'color', 'chips-nivel-danza':'nivel'
   };
   const CAMPO_LEGACY_IDS = {
     'chips-rol-act':['chips-rol-actuacion'], 'chips-escena':['chips-tipo-escena'],
@@ -924,14 +899,7 @@
 
     // Cambiar paleta de colores según rubro
     document.documentElement.style.setProperty('--neon', config.color || '#d4f53c');
-    const intro = document.getElementById('search-intro');
-    if (intro) intro.setAttribute('data-bg-text', config.bgText);
-
-    // Intro copy
-    const introSpan = document.getElementById('intro-rubro-span');
-    const introCopy = document.getElementById('intro-copy');
-    if (introSpan) introSpan.textContent = config.introSpan;
-    if (introCopy) introCopy.innerHTML = config.introCopy + ' Y si no aparece lo que necesitás, también podés ir directo a <strong>anuncios o publicar gratis</strong>.';
+    document.getElementById('directory-rubro').textContent = window.BuscARTEDisciplinas?.labels[rubro] || config.label;
 
     // Search placeholder
     const searchInput = document.getElementById('main-search');
@@ -942,15 +910,9 @@
     if (switcher) {
       const rubros = Object.entries(RUBROS_BUSQUEDA_CONFIG);
       switcher.innerHTML = rubros.map(([key, c]) =>
-        `<a class="section-tab${key === rubro ? ' active' : ''}" href="buscARTE_busqueda.html?rubro=${key}">${c.emoji} <span>${c.label}</span></a>`
-      ).join('') + `<a class="section-tab section-tab-anuncios" href="buscARTE_anuncios.html">📋 <span>Ver anuncios y publicar gratis →</span></a>`;
+        `<a class="section-tab${key === rubro ? ' active' : ''}" ${key === rubro ? 'aria-current="page"' : ''} href="buscARTE_busqueda.html?rubro=${key}"><span aria-hidden="true">${c.emoji}</span> <span>${c.label}</span></a>`
+      ).join('');
     }
-
-    // Result label
-    const label = document.getElementById('result-label');
-    if (label) label.textContent = config.label.toLowerCase();
-    const sub = document.getElementById('result-sub');
-    if (sub) sub.textContent = `todos los ${config.label.toLowerCase()}`;
 
     // Render filter chips
     renderFiltrosPrincipales(config.filtrosPrincipales || []);
@@ -1020,6 +982,7 @@
   let positionRestore = 0;
   let pendingSearchRestore = null;
   let searchGesture = 0;
+  let requestedSort = 'afinidad';
   ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach(event => {
     window.addEventListener(event, () => { searchGesture++; }, { passive: true });
   });
@@ -1054,7 +1017,7 @@
         chips: [...document.querySelectorAll('.fchip.on')].map(chip => chip.textContent.trim()),
         ciudad: activeFilters.ciudad, barrio: document.getElementById('barrio-input')?.value || '',
         referente: document.getElementById('referente-input')?.value || '',
-        sort: document.getElementById('sort-select')?.value || 'afinidad',
+        sort: document.getElementById('sort-select')?.value || 'recientes',
         view: document.getElementById('musicians-grid')?.classList.contains('list-view') ? 'list' : 'grid',
         count: offset || pendingSearchRestore?.count || 0,
         y: anchor ? Math.max(0, scrollY) : pendingSearchRestore?.y ?? Math.max(0, scrollY),
@@ -1066,7 +1029,7 @@
 
   function restoreSearchControls(saved) {
     document.getElementById('main-search').value = saved.search;
-    document.getElementById('sort-select').value = saved.sort;
+    requestedSort = saved.sort;
     document.getElementById('barrio-input').value = saved.barrio;
     const referente = document.getElementById('referente-input');
     if (referente) referente.value = saved.referente;
@@ -1239,22 +1202,19 @@
       <div class="card-bio${hasBio ? '' : ' ba-profile-placeholder'}">${escapeHtml(bio)}</div>
       <div class="card-footer">
         <div class="card-refs">${refsHtml}</div>
-        <a href="buscARTE_perfil_publico.html?id=${id}&rubro=${rubroActivo}" class="card-cta">Ver perfil →</a>
+        <a href="buscARTE_perfil_publico.html?id=${id}&rubro=${rubroActivo}" class="card-cta" aria-label="Ver perfil de ${escapeHtml(p.nombre || 'artista')}">Ver perfil →</a>
       </div>
     </div>`;
   }
 
   function buildAdBridgeCard() {
-    const config = RUBROS_BUSQUEDA_CONFIG[rubroActivo] || RUBROS_BUSQUEDA_CONFIG.musica;
-    return `<article class="ad-bridge-card" aria-label="Atajo a anuncios de buscARTE">
+    return `<article class="ad-bridge-card" aria-label="Anuncios de BuscARTE">
       <div>
-        <div class="ad-bridge-kicker">Atajo útil</div>
-        <div class="ad-bridge-title">¿No encontrás ${config.labelSingular.startsWith('a') || config.labelSingular.startsWith('e') ? 'al' : 'al'} ${config.labelSingular} justo?</div>
-        <div class="ad-bridge-copy">Revisá anuncios activos o publicá gratis lo que estás buscando.</div>
+        <div class="ad-bridge-title">¿Buscás a alguien para un proyecto?</div>
+        <div class="ad-bridge-copy">En el tablón hay búsquedas de artistas y servicios ofrecidos por la comunidad.</div>
       </div>
       <div class="ad-bridge-actions">
-        <a class="ad-bridge-btn" href="buscARTE_anuncios.html">Ver anuncios</a>
-        <a class="ad-bridge-btn primary" href="buscARTE_anuncios.html">Publicar gratis</a>
+        <a class="ad-bridge-btn" href="buscARTE_anuncios.html?rubro=${encodeURIComponent(rubroActivo)}">Ver anuncios</a>
       </div>
     </article>`;
   }
@@ -1262,7 +1222,7 @@
   async function fetchProfiles(force = false) {
     if (perfilesCache && !force) return perfilesCache;
 
-    const fields = 'id,nombre,instrumento,generos,ciudad,barrio,bio,referentes,disponibilidad,foto_url,created_at,baneado,rubro,campos_especificos,edad,tipo_cuenta,disciplinas,perfil_revision';
+    const fields = 'id,nombre,instrumento,generos,provincia,ciudad,barrio,bio,referentes,disponibilidad,foto_url,created_at,baneado,rubro,campos_especificos,edad,tipo_cuenta,disciplinas,perfil_revision';
     // Solo artistas del rubro activo: evita que negocios, visitantes u otros rubros se mezclen en el tablón
     const rubroFilter = `&rubro=eq.${encodeURIComponent(rubroActivo)}&tipo_cuenta=eq.artista`;
     const base = `${SUPABASE_URL}/rest/v1/perfiles?select=${fields}&baneado=eq.false${rubroFilter}&order=created_at.desc&limit=${MAX_FETCH}`;
@@ -1294,84 +1254,112 @@
     return perfilesCache;
   }
 
-  function detectSearchParts(searchVal) {
-    const sv = normalizeText(searchVal);
-    const words = sv.split(/\s+/).filter(Boolean);
-    let instrDetected = '';
-    let genDetected = '';
-    const zonaWords = [];
-
-    for (let i = 0; i < words.length; i++) {
-      const w = words[i];
-      const two = `${w} ${words[i + 1] || ''}`.trim();
-      if (GEN_MAP[two]) { genDetected = GEN_MAP[two]; i++; continue; }
-      if (INSTR_MAP[w]) { instrDetected = INSTR_MAP[w]; continue; }
-      if (GEN_MAP[w]) { genDetected = GEN_MAP[w]; continue; }
-      if (!STOP_WORDS.has(w)) zonaWords.push(w);
-    }
-
-    return { instrDetected, genDetected, zona: zonaWords.join(' ').trim(), normalized: sv };
+  function parseSearch(value) {
+    const normalized = normalizeText(value);
+    const parts = /^(.*?)\ben\s+(.+)$/.exec(normalized);
+    const subject = (parts ? parts[1] : normalized).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const words = subject.split(' ').filter(word => word && !STOP_WORDS.has(word));
+    return { subject, words, zone: parts ? parts[2].trim() : '', literal: normalized };
   }
 
-  function matchesSearch(p, searchVal) {
-    const q = String(searchVal || '').trim();
-    if (!q) return true;
-
-    const { instrDetected, genDetected, zona, normalized } = detectSearchParts(q);
-    const camposBlob = p.campos_especificos
-      ? (typeof p.campos_especificos === 'string' ? p.campos_especificos : JSON.stringify(p.campos_especificos))
-      : '';
-    const directBlob = normalizeText([
-      p.nombre, p.instrumento, p.generos, p.ciudad, p.barrio, p.bio, p.referentes, p.disponibilidad, camposBlob
-    ].filter(Boolean).join(' '));
-
-    if (directBlob.includes(normalized)) return true;
-
-    if (instrDetected && !includesLoose(p.instrumento, instrDetected)) return false;
-    if (genDetected && !includesLoose(p.generos, genDetected)) return false;
-    if (zona && !includesLoose(`${p.ciudad || ''} ${p.barrio || ''}`, zona)) return false;
-
-    return Boolean(instrDetected || genDetected || zona);
+  function matchesSearch(p, query) {
+    const { subject, words, zone, literal } = query;
+    if (!subject && !zone) return true;
+    const config = RUBROS_BUSQUEDA_CONFIG[rubroActivo];
+    const details = config.filtrosPrincipales.flatMap(group => getCamposEspecificosArray(p, group.field));
+    if (zone && !matchesCiudad(p, zone) && !includesLoose(p.barrio, zone)) {
+      // «en» también puede formar parte de un nombre artístico o especialidad.
+      return [p.nombre, ...splitList(p.instrumento), ...details].some(value => includesLoose(value, literal));
+    }
+    if (!subject || matchesCiudad(p, subject)) return true;
+    const text = ' ' + normalizeText([p.nombre, p.instrumento, p.generos, p.ciudad, p.barrio, p.bio,
+      p.referentes, p.disponibilidad, rubroActivo === 'modelaje' ? 'modelo' : rubroActivo,
+      ...details].filter(Boolean).join(' ')).replace(/[^\p{L}\p{N}]+/gu, ' ');
+    if (text.includes(' ' + subject)) return true;
+    return words.length > 0 && words.every(word => {
+      if (rubroActivo === 'musica') {
+        if (Object.hasOwn(INSTR_MAP, word)) return matchesArrayField(p.instrumento, [word], INSTR_MAP);
+        if (Object.hasOwn(GEN_MAP, word)) return matchesArrayField(p.generos, [word], GEN_MAP);
+      }
+      return text.includes(' ' + word);
+    });
   }
 
   function matchesArrayField(fieldValue, selectedValues, mapper = {}) {
     if (!selectedValues || !selectedValues.length) return true;
-    return selectedValues.some(v => includesLoose(fieldValue, mapper[v] || v));
+    const entries = normalizeText(fieldValue).split(',').map(value => value.trim());
+    return selectedValues.some(label => {
+      const term = normalizeText(mapper[label] || label);
+      return entries.some(entry => entry === term || entry.startsWith(term + ' ') || entry === normalizeText(label));
+    });
   }
 
-  function matchesCiudad(p, ciudad) {
-    if (!ciudad) return true;
-    const profileCity = normalizeText(`${p.ciudad || ''} ${p.barrio || ''}`);
-    const selected = normalizeText(ciudad);
-    if (selected === 'buenos aires (caba)') return profileCity.includes('caba') || profileCity.includes('buenos aires');
-    if (selected === 'gran buenos aires') return profileCity.includes('gba') || profileCity.includes('gran buenos aires');
-    return profileCity.includes(selected);
+  // Localidades que el registro agrupa bajo GBA Norte/Oeste/Sur. La provincia
+  // distingue topónimos repetidos (p. ej. San Fernando, Pilar o Avellaneda).
+  const GBA_CITIES = new Set(['san isidro','vicente lopez','tigre','san fernando','pilar','escobar',
+    'malvinas argentinas','jose c. paz','san miguel','moreno','zarate','campana','moron','tres de febrero',
+    'hurlingham','ituzaingo','merlo','general san martin','la matanza','lanus','lomas de zamora',
+    'quilmes','avellaneda','berazategui','florencio varela','almirante brown','ezeiza',
+    'esteban echeverria','presidente peron']);
+
+  function cityKey(value) {
+    const text = normalizeText(value);
+    if (/^(?:c\.?a\.?b\.?a\.?|capital federal|ciudad (?:autonoma )?de buenos aires|buenos aires \(caba\))$/.test(text)) return 'caba';
+    if (/^(?:g\.?b\.?a\.?|gran buenos aires|conurbano bonaerense)(?:[ -]+(?:zona )?(?:norte|sur|oeste))?$/.test(text)) return 'gba';
+    if (text === 'san miguel de tucuman') return 'tucuman';
+    if (text === 'cordoba capital') return 'cordoba';
+    if (text === 'mendoza capital') return 'mendoza';
+    return text;
   }
 
-  function getAffinityScore(p) {
-    if (rubroActivo !== 'musica') return 0;
+  function matchesCiudad(p, selected) {
+    const target = cityKey(selected);
+    if (!target) return true;
+    const city = cityKey(p.ciudad);
+    const province = cityKey(p.provincia);
+    if (target === 'caba') return city === 'caba' || (province === 'caba' && city !== 'gba');
+    if (target === 'gba') return city === 'gba' || (province === 'buenos aires' && GBA_CITIES.has(city));
+    if (target === 'buenos aires') return city === 'caba' || city === 'gba' || city === target || province === target;
+    return city === target;
+  }
+
+  function affinityCriteria() {
+    if (rubroActivo !== 'musica') return null;
     const own=window.BuscARTEDisciplinas.own();
     const context=own ? window.BuscARTEDisciplinas.project(own,'musica') : null;
-    const myGeneros = splitList(context?.generos).map(normalizeText);
-    const myRefs = splitList(context?.referentes).map(normalizeText);
+    const genres = splitList(context?.generos).map(normalizeText);
+    const refs = splitList(context?.referentes).map(normalizeText);
+    return genres.length || refs.length ? {genres, refs} : null;
+  }
+
+  function syncSort() {
+    const select = document.getElementById('sort-select');
+    const option = select.querySelector('option[value="afinidad"]');
+    const available = Boolean(affinityCriteria());
+    option.hidden = option.disabled = !available;
+    select.value = requestedSort === 'afinidad' && !available ? 'recientes' : requestedSort;
+  }
+
+  function getAffinityScore(p, criteria) {
     const pGeneros = normalizeText(p.generos);
     const pRefs = normalizeText(p.referentes);
     let score = 0;
-    myGeneros.forEach(g => { if (g && pGeneros.includes(g)) score += 3; });
-    myRefs.forEach(r => { if (r && pRefs.includes(r)) score += 5; });
+    criteria.genres.forEach(g => { if (pGeneros.includes(g)) score += 3; });
+    criteria.refs.forEach(r => { if (pRefs.includes(r)) score += 5; });
     return score;
   }
 
   function sortProfiles(list) {
-    const sortValue = document.getElementById('sort-select')?.value || 'afinidad';
+    const sortValue = document.getElementById('sort-select')?.value || 'recientes';
+    const criteria = sortValue === 'afinidad' ? affinityCriteria() : null;
     const copy = [...list];
     if (sortValue === 'nombre') {
       copy.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
-    } else if (sortValue === 'recientes') {
+    } else if (!criteria) {
       copy.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     } else {
       copy.sort((a, b) => {
-        const scoreDiff = getAffinityScore(b) - getAffinityScore(a);
+        const scoreDiff = getAffinityScore(b, criteria) - getAffinityScore(a, criteria);
         if (scoreDiff) return scoreDiff;
         return new Date(b.created_at || 0) - new Date(a.created_at || 0);
       });
@@ -1380,24 +1368,29 @@
   }
 
   function getFilteredProfiles(perfiles) {
-    const searchVal = document.getElementById('main-search')?.value?.trim() || '';
+    const query = parseSearch(document.getElementById('main-search')?.value);
     const refVal = document.getElementById('referente-input')?.value?.trim() || activeFilters.referente || '';
+    const groups = RUBROS_BUSQUEDA_CONFIG[rubroActivo].filtrosPrincipales.map(group => ({
+      key: group.field,
+      selected: group.chips.filter(chip => activeFilters.rubros_chips.includes(chip))
+    })).filter(group => group.key && group.selected.length);
 
     const filtered = perfiles.filter(p => {
-      if (!matchesSearch(p, searchVal)) return false;
+      if (!matchesSearch(p, query)) return false;
       if (rubroActivo === 'musica') {
         if (!matchesArrayField(p.instrumento, activeFilters.instrumentos, INSTR_VALUE_MAP)) return false;
-        if (!matchesArrayField(p.generos, activeFilters.generos)) return false;
-        if (!matchesArrayField(p.disponibilidad, activeFilters.busca)) return false;
+        if (!matchesArrayField(p.generos, activeFilters.generos, {'Otro género':'Otro'})) return false;
+        if (activeFilters.busca.length && !activeFilters.busca.some(goal => includesLoose(p.disponibilidad, goal))) return false;
         if (refVal && !includesLoose(p.referentes, refVal)) return false;
       } else {
-        // Para otros rubros: filtrar por campos_especificos una vez que estén en Supabase
-        // Por ahora, si hay chips seleccionados, intentamos hacer match en campos_especificos
-        if (activeFilters.rubros_chips && activeFilters.rubros_chips.length) {
-          const camposStr = p.campos_especificos ? JSON.stringify(p.campos_especificos) : '';
-          const hayMatch = activeFilters.rubros_chips.some(chip => includesLoose(camposStr, chip));
-          if (!camposStr || !hayMatch) return false;
-        }
+        const matchesGroups = groups.every(({key, selected}) => {
+          const values = key === 'disponibilidad' ? splitList(p.disponibilidad) : getCamposEspecificosArray(p, key).flatMap(splitList);
+          const labels = values.map(normalizeText);
+          return selected.some(chip => labels.includes(normalizeText(chip)) ||
+            (chip === 'Disponible castings' && labels.includes('disponible para castings')) ||
+            (chip === 'Doy clases' && labels.includes('dar clases')));
+        });
+        if (!matchesGroups) return false;
       }
       if (!matchesCiudad(p, activeFilters.ciudad)) return false;
       if (activeFilters.barrio && !includesLoose(p.barrio || p.ciudad, activeFilters.barrio)) return false;
@@ -1414,12 +1407,11 @@
       <div style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:.5rem">Sin resultados</div>
       <div style="color:var(--gris);font-size:.88rem;line-height:1.65;max-width:520px;margin:0 auto">
         ${hasFilters ? 'Probá limpiando filtros o usando una búsqueda más amplia.' : `Todavía no hay ${cfg.label.toLowerCase()} para mostrar con esta búsqueda.`}<br>
-        También podés mirar anuncios o publicar lo que estás buscando.
+        También podés consultar el tablón de anuncios.
       </div>
       <div class="empty-actions">
         ${hasFilters ? '<button class="empty-action" onclick="clearFilters()">Limpiar filtros</button>' : ''}
-        <a class="empty-action" href="buscARTE_anuncios.html">Ver anuncios</a>
-        <a class="empty-action primary" href="buscARTE_anuncios.html">Publicar gratis</a>
+        <a class="empty-action" href="buscARTE_anuncios.html?rubro=${encodeURIComponent(rubroActivo)}">Ver anuncios</a>
       </div>
     </div>`;
   }
@@ -1432,10 +1424,11 @@
     const resultNum = document.getElementById('result-num');
     const sub = document.getElementById('result-sub');
     if (resultNum) resultNum.textContent = String(total);
+    document.getElementById('result-label').textContent = total === 1 ? 'perfil' : 'perfiles';
     if (sub) {
       if (searchVal) sub.textContent = `resultados para “${searchVal}”`;
       else if (activeCount || refVal || barrioVal || activeFilters.ciudad) sub.textContent = 'resultados filtrados';
-      else sub.textContent = 'todos los ' + (RUBROS_BUSQUEDA_CONFIG[rubroActivo] || RUBROS_BUSQUEDA_CONFIG.musica).label.toLowerCase();
+      else sub.textContent = '';
     }
   }
 
@@ -1602,6 +1595,8 @@
     document.getElementById('musicians-grid')?.classList.toggle('list-view', v === 'list');
     document.getElementById('btn-grid')?.classList.toggle('active', v === 'grid');
     document.getElementById('btn-list')?.classList.toggle('active', v === 'list');
+    document.getElementById('btn-grid')?.setAttribute('aria-pressed', String(v === 'grid'));
+    document.getElementById('btn-list')?.setAttribute('aria-pressed', String(v === 'list'));
     if (offset) saveSearchHistory();
   }
 
@@ -1624,14 +1619,16 @@
     directFilters.forEach(([param]) => {
       const val = urlParams.get(param);
       if (!val) return;
-      const chip = [...document.querySelectorAll('.fchip')].find(c => normalizeText(c.textContent) === normalizeText(val));
+      let label = normalizeText(val);
+      if (rubroActivo === 'musica' && param === 'genero' && label === 'otro') label = 'otro genero';
+      const chip = [...document.querySelectorAll('.fchip')].find(c => normalizeText(c.textContent) === label);
       if (chip) chip.classList.add('on');
     });
 
     const ciudadParam = urlParams.get('ciudad') || urlParams.get('provincia');
     if (ciudadParam) {
       const sel = document.getElementById('ciudad-select');
-      const opt = [...(sel?.options || [])].find(o => normalizeText(o.value || o.textContent) === normalizeText(ciudadParam));
+      const opt = [...(sel?.options || [])].find(o => cityKey(o.value || o.textContent) === cityKey(ciudadParam));
       if (sel && opt) {
         sel.value = opt.value || opt.textContent;
         activeFilters.ciudad = sel.value === 'Todo el país' ? '' : sel.value;
@@ -1654,6 +1651,7 @@
 
     const saved = readSearchHistory();
     if (saved) restoreSearchControls(saved);
+    syncSort();
     applyFilters(saved);
   }
 
@@ -1665,12 +1663,20 @@
     if (search) search.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 
     const sort = document.getElementById('sort-select');
-    if (sort) sort.addEventListener('change', () => cargarMusicos(false));
+    if (sort) sort.addEventListener('change', () => {
+      requestedSort = sort.value;
+      cargarMusicos(false);
+    });
 
     const ciudad = document.getElementById('ciudad-select');
     if (ciudad && ciudad.value !== 'Todo el país') activeFilters.ciudad = ciudad.value;
 
     applyUrlParams();
+    window.addEventListener('buscarte:sessionchange', () => {
+      const previous = sort.value;
+      syncSort();
+      if (previous !== sort.value && !resultsLoading) cargarMusicos(false);
+    });
   });
 
   async function cargarBadgeMensajes(uid) {
@@ -1715,20 +1721,36 @@
 
   function logout() { return window.BuscARTESesion.logout(); }
 
+  const artistFilters = document.getElementById('artist-filters');
+  const artistFilterButton = document.getElementById('mobile-filter-btn');
   function closeMobileFilters() {
-    const panel = document.querySelector('.filters-panel');
-    const btn = document.getElementById('mobile-filter-btn');
-    if (panel) panel.classList.remove('mobile-open');
-    if (btn) btn.textContent = '⚙ Filtros';
+    artistFilters.classList.remove('mobile-open');
+    artistFilters.removeAttribute('role');
+    artistFilters.removeAttribute('aria-modal');
+    artistFilterButton.setAttribute('aria-expanded', 'false');
+    if (artistFilterButton.getClientRects().length) artistFilterButton.focus({ preventScroll:true });
   }
-
   function toggleMobileFilters() {
-    const panel = document.querySelector('.filters-panel');
-    const btn = document.getElementById('mobile-filter-btn');
-    if (!panel) return;
-    panel.classList.toggle('mobile-open');
-    if (btn) btn.textContent = panel.classList.contains('mobile-open') ? '✕ Cerrar' : '⚙ Filtros';
+    if (artistFilters.classList.contains('mobile-open')) return closeMobileFilters();
+    artistFilters.classList.add('mobile-open');
+    artistFilters.setAttribute('role', 'dialog');
+    artistFilters.setAttribute('aria-modal', 'true');
+    artistFilterButton.setAttribute('aria-expanded', 'true');
+    artistFilters.scrollTop = 0;
+    document.getElementById('close-artist-filters').focus({ preventScroll:true });
   }
+  artistFilters.addEventListener('keydown', event => {
+    if (!artistFilters.classList.contains('mobile-open')) return;
+    if (event.key === 'Escape') return closeMobileFilters();
+    if (event.key !== 'Tab') return;
+    const controls = [...artistFilters.querySelectorAll('button, select, input')].filter(el => !el.disabled && el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  matchMedia('(min-width:901px)').addEventListener('change', event => {
+    if (event.matches && artistFilters.classList.contains('mobile-open')) closeMobileFilters();
+  });
 
 </script>
 <div class="mbn-overlay" id="mbn-overlay" onclick="closeMbnPanel()"></div>

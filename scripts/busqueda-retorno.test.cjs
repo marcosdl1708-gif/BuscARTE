@@ -160,7 +160,7 @@ if (!baseline) {
     await page.goto(origin + '/buscARTE_busqueda.html'); await ready(page);
     assert.equal(await page.locator('#main-search').inputValue(), '');
     assert.equal(await page.locator('.fchip.on').count(), 0);
-    assert.equal(await page.locator('#sort-select').inputValue(), 'afinidad');
+    assert.equal(await page.locator('#sort-select').inputValue(), 'recientes');
     assert.equal(await page.evaluate(() => history.state?.baSearchReturn?.search), '');
   });
 

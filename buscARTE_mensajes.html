@@ -380,7 +380,9 @@
   let listaCargada = false;
   let ultimaListaHTML = null;
   let ultimaLista = 0;
-  let urlConversacionPendiente = new URLSearchParams(location.search).get('conv');
+  const destinoChat = new URLSearchParams(location.search);
+  let urlConversacionPendiente = destinoChat.get('conv');
+  let contactoPendiente = destinoChat.get('con');
   let convFilter = 'todas';
   let unreadByUserId = {};
   let unreadMessages = [];
@@ -741,6 +743,8 @@
   function abrirConvPorId(id) {
     const conv = conversaciones.find(c => String(c.id) === String(id));
     if (!conv) return;
+    urlConversacionPendiente = null;
+    contactoPendiente = null;
     abrirConv(decorateConv(conv));
   }
 
@@ -1016,10 +1020,16 @@
   }
 
   function abrirDesdeURLSiHaceFalta() {
-    if (!urlConversacionPendiente || !conversaciones.some(c => String(c.id) === urlConversacionPendiente)) return;
-    const id = urlConversacionPendiente;
-    urlConversacionPendiente = null;
-    abrirConvPorId(id);
+    if (urlConversacionPendiente) {
+      abrirConvPorId(urlConversacionPendiente);
+      return;
+    }
+    if (!contactoPendiente || !/^[1-9]\d*$/.test(contactoPendiente) || contactoPendiente === String(miUserId)) return;
+    // Por actividad descendente. Si la lista aún no incluye el hilo, se reintenta al actualizarla.
+    const hilo = conversaciones.find(c =>
+      (String(c.user1_id) === String(miUserId) && String(c.user2_id) === contactoPendiente) ||
+      (String(c.user2_id) === String(miUserId) && String(c.user1_id) === contactoPendiente));
+    if (hilo) abrirConvPorId(hilo.id);
   }
 
   function reportarConversacion() {

@@ -31,7 +31,7 @@ let browser;
 before(async () => { browser = await chromium.launch({ headless: true, channel: process.platform === 'win32' ? 'msedge' : undefined }); });
 after(async () => { await browser?.close(); });
 
-async function setup(t, file, { mode = 'guest', width = 390, reducedMotion = 'no-preference', syntheticDestinations = false } = {}) {
+async function setup(t, file, { mode = 'guest', width = 390, reducedMotion = 'no-preference' } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: 'block', reducedMotion });
   const calls = { unexpected: [], errors: [], consoleErrors: [] };
   await context.addInitScript(storage => {
@@ -43,9 +43,6 @@ async function setup(t, file, { mode = 'guest', width = 390, reducedMotion = 'no
     const request = route.request();
     const url = new URL(request.url());
     const relative = url.pathname.slice(1);
-    if (syntheticDestinations && request.method() === 'GET' && url.origin === origin && ['buscARTE_registro.html', 'buscARTE_busqueda.html', 'buscARTE_anuncios.html'].includes(relative)) {
-      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="es"><meta charset="utf-8"><title>Destino sintético</title><body>Destino sintético, sin scripts ni backend.</body></html>' });
-    }
     if (request.method() === 'GET' && url.origin === origin && allowedFiles.has(relative)) {
       const contentType = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' }[path.extname(relative)] || 'text/plain';
       return route.fulfill({ contentType, body: source(relative) });
@@ -260,20 +257,20 @@ if (baselineMode) {
     });
   }
 
-  for (const mode of ['guest', 'member']) for (const key of ['Enter', 'Space']) {
-    test(`buscARTE_index.html: ${mode} activates existing action gates with ${key}`, async t => {
-      for (const [num, destination] of [['01', 'buscARTE_busqueda.html'], ['02', 'buscARTE_anuncios.html'], ['03', 'buscARTE_anuncios.html?tipo=jam']]) {
-        const page = await setup(t, 'buscARTE_index.html', { mode, syntheticDestinations: true });
-        const button = page.locator(`button.step[data-num="${num}"]`);
-        assert.equal(await button.getAttribute('type'), 'button');
-        assert.equal(await button.getAttribute('onclick'), `irA('${destination}')`);
-        await button.scrollIntoViewIfNeeded();
-        await button.focus();
-        assert.equal(await button.evaluate(el => el === document.activeElement), true);
-        const expected = origin + '/' + (mode === 'guest' ? 'buscARTE_registro.html' : destination);
-        await Promise.all([page.waitForURL(expected), page.keyboard.press(key)]);
-        assert.equal(page.url(), expected, 'The existing guest/member gate is unchanged');
-        assert.equal(await page.title(), 'Destino sintético');
+  for (const mode of ['guest', 'member']) {
+    test(`buscARTE_index.html: ${mode} can open public categories with Enter`, async t => {
+      for (const [num, destination] of [['01', 'buscARTE_busqueda.html'], ['02', 'buscARTE_anuncios.html?tipo=busco'], ['03', 'buscARTE_anuncios.html?tipo=jam']]) {
+        const user = mode === 'member' ? {id:711, nombre:'Artista de prueba', tipo_cuenta:'artista', rubro:'musica'} : null;
+        const f = await setupFixture({browser, route:'buscARTE_index.html', user, profiles:user ? [user] : []});
+        t.after(f.close);
+        const page = f.page;
+        const link = page.locator(`a.step[data-num="${num}"]`);
+        assert.equal(await link.getAttribute('href'), destination);
+        await link.focus();
+        assert.equal(await link.evaluate(el => el === document.activeElement), true);
+        const expected = new URL(destination, page.url()).href;
+        await Promise.all([page.waitForURL(expected), page.keyboard.press('Enter')]);
+        assert.equal(page.url(), expected);
       }
     });
   }
