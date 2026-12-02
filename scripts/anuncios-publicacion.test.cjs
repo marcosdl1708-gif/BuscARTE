@@ -63,6 +63,7 @@ async function setup(t, { width = 390, height = 844, role = 'artista', rubro = '
     assert.equal(headers.get('apikey'),'sb_secret_synthetic_fixture_key_not_a_credential');
     assert.equal(headers.get('authorization'),null);
     if(url.pathname==='/rest/v1/rpc/limitar_operacion_web')return reply(200,true);
+    if(url.pathname==='/rest/v1/rpc/estado_terminos_web' && method==='POST')return reply(200,{version:'2026-10-15',accepted:true});
     if(url.pathname==='/rest/v1/sesiones_web' && method==='GET') {
       assert.equal(url.searchParams.get('token_hash'),'eq.'+digest(sessionToken));
       return reply(200,[{perfil_id:Number(userId),password_fingerprint:digest(profile.password)}]);
@@ -99,6 +100,9 @@ async function setup(t, { width = 390, height = 844, role = 'artista', rubro = '
     const url = new URL(request.url());
     if (url.origin === web && url.pathname === '/buscARTE_anuncios.html') {
       return route.fulfill({ contentType: 'text/html', body: html });
+    }
+    if (url.origin === web && url.pathname === '/.netlify/functions/busquedas-guardadas' && request.method() === 'GET') {
+      return route.fulfill({ json: { enabled:false } });
     }
     if (url.origin === web && url.pathname === '/assets/js/meta-pixel.js') {
       return route.fulfill({ contentType: 'application/javascript', body: 'window.__trackingCalls=[];window.MetaAds={trackCustom(...args){window.__trackingCalls.push(args)}};' });
@@ -172,6 +176,7 @@ async function fill(f, tipo, community='musica') {
     await page.locator('#form-busco textarea').fill('Descripción busco que debe conservarse.');
     await page.locator('#busco-zona').fill('Almagro, CABA');
     await page.evaluate(() => seleccionarRubroBusco('danza', document.querySelector('#busco-rubro-chips [onclick*=danza]')));
+    if (!await page.locator('.proyecto-detalles').evaluate(el => el.open)) await page.locator('.proyecto-detalles summary').click();
     await page.locator('#busco-chips-especificos').getByRole('button', { name: 'Tango', exact: true }).click();
   } else if (tipo === 'ofrezco') {
     await page.locator('#ofrezco-titulo').fill('Me ofrezco — prueba aislada');
@@ -270,12 +275,12 @@ for (const tipo of Object.keys(payloadKeys)) {
   });
 }
 
-test('visitor publishing remains restricted to event and marketplace without inventing an artist rubro', async t => {
+test('visitor can publish a targeted search, event or sale without acquiring an artist discipline', async t => {
   const f = await setup(t, { role: 'visitante', rubro: null });
   await f.open('busco');
-  await f.page.locator('#anuncio-comunidad').selectOption('musica');
-  assert.equal(await f.page.locator('.modal-form.active').getAttribute('id'), 'form-jam');
-  assert.equal(await f.page.locator('.modal-tipo-btn').count(), 2);
+  assert.equal(await f.page.locator('.modal-form.active').getAttribute('id'), 'form-busco');
+  assert.equal(await f.page.locator('.modal-tipo-btn').count(), 3);
+  assert.equal(await f.page.locator('.modal-tipo-btn[onclick*="ofrezco"], .modal-tipo-btn[onclick*="clases"]').count(), 0);
   await fill(f, 'vende');
   await f.submit();
   await f.state('success');

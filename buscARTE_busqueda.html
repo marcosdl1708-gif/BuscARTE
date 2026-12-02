@@ -1208,13 +1208,13 @@
   }
 
   function buildAdBridgeCard() {
-    return `<article class="ad-bridge-card" aria-label="Anuncios de BuscARTE">
+    return `<article class="ad-bridge-card" aria-label="Publicar una búsqueda">
       <div>
         <div class="ad-bridge-title">¿Buscás a alguien para un proyecto?</div>
-        <div class="ad-bridge-copy">En el tablón hay búsquedas de artistas y servicios ofrecidos por la comunidad.</div>
+        <div class="ad-bridge-copy">Contá qué artista necesitás y en qué zona para que te contacten.</div>
       </div>
       <div class="ad-bridge-actions">
-        <a class="ad-bridge-btn" href="buscARTE_anuncios.html?rubro=${encodeURIComponent(rubroActivo)}">Ver anuncios</a>
+        <a class="ad-bridge-btn" href="buscARTE_anuncios.html?publicar=busco&amp;rubro=${encodeURIComponent(rubroActivo)}">Publicar una búsqueda</a>
       </div>
     </article>`;
   }
@@ -1406,11 +1406,11 @@
       <div style="font-size:2rem;margin-bottom:1rem">${cfg.emoji}</div>
       <div style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:.5rem">Sin resultados</div>
       <div style="color:var(--gris);font-size:.88rem;line-height:1.65;max-width:520px;margin:0 auto">
-        ${hasFilters ? 'Probá limpiando filtros o usando una búsqueda más amplia.' : `Todavía no hay ${cfg.label.toLowerCase()} para mostrar con esta búsqueda.`}<br>
-        También podés consultar el tablón de anuncios.
+        ${hasFilters ? 'Probá con menos filtros o publicá lo que necesitás para tu proyecto.' : 'Todavía no hay perfiles en este rubro. Podés publicar lo que necesitás para tu proyecto.'}
       </div>
       <div class="empty-actions">
         ${hasFilters ? '<button class="empty-action" onclick="clearFilters()">Limpiar filtros</button>' : ''}
+        <a class="empty-action primary" href="buscARTE_anuncios.html?publicar=busco&amp;rubro=${encodeURIComponent(rubroActivo)}">Publicar una búsqueda</a>
         <a class="empty-action" href="buscARTE_anuncios.html?rubro=${encodeURIComponent(rubroActivo)}">Ver anuncios</a>
       </div>
     </div>`;

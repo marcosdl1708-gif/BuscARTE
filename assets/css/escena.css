@@ -97,6 +97,10 @@ html[data-ba-design="a2"] :is(.btn-neon,.btn-ghost,.btn-publish,.btn-send,.btn-l
   transition:background .16s,border-color .16s,transform .16s;
 }
 html[data-ba-design="a2"] .btn-ghost { border-color:#68705c; }
+:where(html[data-ba-design="a2"] #nav-guest) > :is(.btn-neon,.btn-ghost) {
+  display:inline-flex; align-items:center; justify-content:center; text-align:center;
+}
+html[data-ba-design="a2"] nav .nav-avatar-wrap { min-height:44px; }
 html[data-ba-design="a2"] :is(.btn-neon,.btn-publish,.btn-primary):hover { filter:brightness(1.06); }
 html[data-ba-design="a2"] :is(.page-title,.main-title,.results-count,.section-title,.hero-title,.detail-titulo) { letter-spacing:-.045em; }
 html[data-ba-design="a2"] :is(.page-sub,.section-desc,.intro-copy,.anuncios-intro-copy) { line-height:1.65; }

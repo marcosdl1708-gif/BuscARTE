@@ -6,6 +6,7 @@
 <script defer src="/assets/js/avisos-dispositivo.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
+  <script src="/assets/js/muestras.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>buscARTE — Configurar perfil</title>
@@ -351,86 +352,15 @@
   }
   .red-input::placeholder { color: var(--gris2); }
 
-  /* VIDEOS — sección especial */
-  .videos-highlight {
-    background: rgba(212,245,60,0.04);
-    border: 1px solid rgba(212,245,60,0.15);
-    padding: 1.8rem;
-    margin-bottom: 1.5rem;
-  }
-  .videos-highlight-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 1.2rem;
-  }
-  .videos-badge {
-    background: var(--neon);
-    color: var(--negro);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 0.2rem 0.6rem;
-    flex-shrink: 0;
-    margin-top: 0.15rem;
-  }
-  .videos-highlight-title {
-    font-family: var(--font-display);
-    font-size: 1rem;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.4rem;
-  }
-  .videos-highlight-desc {
-    font-size: 0.82rem;
-    color: var(--gris);
-    line-height: 1.65;
-  }
-  .videos-highlight-desc strong { color: var(--blanco); font-weight: 400; }
-  .videos-highlight-desc .examples {
-    margin-top: 0.6rem;
-    padding: 0.7rem 1rem;
-    background: rgba(0,0,0,0.3);
-    border-left: 2px solid var(--neon);
-    font-size: 0.78rem;
-    color: var(--gris);
-    line-height: 1.8;
-  }
-  .videos-highlight-desc .examples span { color: var(--neon); font-family: 'Courier New', monospace; }
-
-  .video-link-row {
-    display: flex;
-    gap: 0.7rem;
-    align-items: flex-start;
-    margin-bottom: 0.7rem;
-  }
-  .video-num {
-    width: 28px; height: 28px;
-    border: 1px solid var(--gris3);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.7rem;
-    color: var(--gris);
-    flex-shrink: 0;
-    margin-top: 0.5rem;
-    font-family: var(--font-display);
-    letter-spacing: 0.05em;
-  }
-  .video-link-input {
-    flex: 1;
-    background: var(--negro2);
-    border: 1px solid var(--gris3);
-    color: var(--blanco);
-    padding: 0.85rem 1rem;
-    font-family: var(--font-body);
-    font-size: 0.88rem;
-    font-weight: 300;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .video-link-input:focus { border-color: var(--neon); }
-  .video-link-input::placeholder { color: var(--gris2); }
-  .video-link-input.has-link { border-color: rgba(212,245,60,0.4); }
-
+  #videos { scroll-margin-top:100px; }
+  .video-link-row { display:grid;gap:.35rem;margin-bottom:.85rem;min-width:0; }
+  .video-link-row label { color:var(--blanco);font-size:.85rem; }
+  .video-link-input { width:100%;min-width:0;min-height:44px;padding:.65rem .8rem;box-sizing:border-box;
+    border:1px solid var(--gris3);border-radius:5px;background:var(--negro2);color:var(--blanco);font:inherit; }
+  .video-link-input:focus-visible, .add-video-btn:focus-visible { outline:2px solid var(--neon);outline-offset:2px; }
+  .video-link-input[aria-invalid="true"] { border-color:#ff8882; }
+  .sample-error { color:#ffaaa5;font-size:.88rem; }
+  .sample-error:empty { display:none; }
   .add-video-btn {
     background: transparent;
     border: 1px dashed var(--gris3);
@@ -859,9 +789,6 @@
     .save-actions { grid-template-columns:minmax(0,1fr) !important; }
     .save-actions .btn-neon { width:100%; white-space:normal; }
     .save-bar-text { min-width:0; overflow-wrap:anywhere; }
-    .videos-highlight-header { flex-direction:column; }
-    .videos-highlight-header > div { min-width:0; max-width:100%; }
-    .videos-highlight-desc .examples { overflow-wrap:anywhere; }
   }
 
 </style>
@@ -967,7 +894,7 @@
       <a href="#disponibilidad" class="sidebar-link" onclick="setActive(this)"><span class="icon">📅</span> Disponibilidad</a>
       <a href="#ensayo" class="sidebar-link" id="sidebar-link-ensayo" onclick="setActive(this)"><span class="icon">📍</span> Dónde ensayar</a>
       <a href="#redes" class="sidebar-link" onclick="setActive(this)"><span class="icon">🔗</span> Redes y links</a>
-      <a href="#videos" class="sidebar-link" onclick="setActive(this)"><span class="icon">🎬</span> <span id="sidebar-videos-label">Portfolio / videos</span></a>
+      <a href="#videos" class="sidebar-link" onclick="setActive(this)"><span class="icon">🎬</span> <span id="sidebar-videos-label">Muestras de trabajo</span></a>
       <a href="#referentes-section" class="sidebar-link" id="sidebar-link-referentes" onclick="setActive(this)"><span class="icon">🎵</span> Mis referentes</a>
     </div>
 
@@ -1003,7 +930,7 @@
         </div>
         <div class="coach-actions">
           <a href="buscARTE_perfil_publico.html" class="coach-link primary" id="quick-public-link">Ver perfil público</a>
-          <a href="#videos" class="coach-link">Sumar portfolio</a>
+          <a href="#videos" class="coach-link">Sumar una muestra</a>
         </div>
       </div>
       <div class="form-status" id="profile-status"></div>
@@ -1340,43 +1267,11 @@
 
     <!-- VIDEOS / PORTFOLIO -->
     <div class="config-section" id="videos">
-      <div class="section-title"><span class="s-icon">🎬</span> <span id="videos-section-title">Portfolio / videos</span></div>
-      <p class="section-desc" id="videos-section-desc">Esta es tu vidriera. Mostrá tu trabajo y diferenciarte del resto.</p>
-
-      <div class="videos-highlight">
-        <div class="videos-highlight-header">
-          <span class="videos-badge">⭐ clave</span>
-          <div>
-            <div class="videos-highlight-title">¿Cómo subir tus videos?</div>
-            <div class="videos-highlight-desc">
-              No subas el archivo acá — <strong>pegá el link del video que ya tenés subido en otra plataforma</strong>. Funciona con cualquier servicio donde ya tengas tu material:
-              <div class="examples">
-                📺 <span>youtube.com/watch?v=...</span> — el más recomendado, gratis e ilimitado<br>
-                📁 <span>drive.google.com/file/d/...</span> — si lo tenés en tu Drive, compartilo como "cualquiera con el link"<br>
-                📱 <span>instagram.com/reel/...</span> — un reel o video de tu perfil<br>
-                🎵 <span>soundcloud.com/...</span> — también sirve para audio<br>
-                ☁️ <span>dropbox.com/s/...</span> o cualquier link público a un video
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="video-links">
-        <div class="video-link-row">
-          <div class="video-num">01</div>
-          <input class="video-link-input" type="url" placeholder="Pegá acá el link de tu video o portfolio..." oninput="onVideoInput(this)">
-        </div>
-        <div class="video-link-row">
-          <div class="video-num">02</div>
-          <input class="video-link-input" type="url" placeholder="Pegá acá el link de tu video o portfolio..." oninput="onVideoInput(this)">
-        </div>
-        <div class="video-link-row">
-          <div class="video-num">03</div>
-          <input class="video-link-input" type="url" placeholder="Pegá acá el link de tu video o portfolio..." oninput="onVideoInput(this)">
-        </div>
-      </div>
-      <p class="hint">💡 Tip: los perfiles con al menos un video reciben 3 veces más mensajes. Vale la pena subir aunque sea uno.</p>
+      <div class="section-title"><span class="s-icon">🎬</span> <span id="videos-section-title">Muestras de trabajo</span></div>
+      <p class="section-desc" id="videos-section-desc">Pegá un enlace público a algo que hayas hecho. El primero queda destacado en tu perfil.</p>
+      <div id="video-links"></div>
+      <button type="button" id="add-work-sample" class="add-video-btn" hidden>Agregar otro enlace</button>
+      <p id="sample-error" class="sample-error" role="alert"></p>
     </div>
 
 
@@ -1554,8 +1449,8 @@
       emoji: '🎸', label: 'Música',
       sidebarLabel: 'Mi música',
       coachText: 'Foto, bio, instrumentos o roles técnicos, géneros, referentes y al menos un video hacen que tu perfil sea mucho más fácil de entender y contactar.',
-      videosTitle: 'Mi trabajo en música',
-      videosDesc: 'Mostrá interpretaciones, presentaciones, ensayos o trabajo técnico para que conozcan lo que hacés.',
+
+      videosDesc: 'Pegá un enlace público a un tema, una presentación o un trabajo técnico tuyo.',
       disponibilidad: [
         { icon:'🎸', title:'Banda estable', desc:'Busco o me sumo a una banda con proyección' },
         { icon:'🎤', title:'Proyecto propio', desc:'Tengo un proyecto y busco músicos' },
@@ -1568,8 +1463,8 @@
     actuacion: {
       emoji: '🎭', label: 'Actuación & escena',
       coachText: 'Foto, bio, tu rol y al menos un reel hacen que tu perfil destaque en castings y proyectos.',
-      videosTitle: 'Mi reel / portfolio',
-      videosDesc: 'Mostrá tu trabajo. Un reel o video de actuación multiplica tus contactos.',
+
+      videosDesc: 'Pegá un enlace público a una escena, un reel o una obra tuya.',
       disponibilidad: [
         { icon:'🎭', title:'Busco obra/proyecto', desc:'Quiero sumarme a un proyecto teatral' },
         { icon:'🎬', title:'Proyecto propio', desc:'Tengo mi propio proyecto' },
@@ -1585,8 +1480,8 @@
     audiovisual: {
       emoji: '🎬', label: 'Audiovisual & fotografía',
       coachText: 'Foto, bio, tu especialidad y un buen reel o portfolio son tu carta de presentación.',
-      videosTitle: 'Mi reel / portfolio',
-      videosDesc: 'Pegá links de tus mejores trabajos. Un reel vale más que mil palabras.',
+
+      videosDesc: 'Pegá un enlace público a una foto, un corto o una sesión tuya.',
       disponibilidad: [
         { icon:'🎬', title:'Busco proyectos', desc:'Quiero colaborar en producciones' },
         { icon:'📽️', title:'Proyecto propio', desc:'Tengo mi propio proyecto' },
@@ -1602,8 +1497,8 @@
     modelaje: {
       emoji: '👗', label: 'Modelaje',
       coachText: 'Foto, bio, tipo de trabajo y un buen portfolio definen tu perfil de modelo.',
-      videosTitle: 'Mi portfolio',
-      videosDesc: 'Pegá links de tus mejores trabajos, book o sesiones fotográficas.',
+
+      videosDesc: 'Pegá un enlace público a tu book, una campaña o una sesión.',
       disponibilidad: [
         { icon:'📸', title:'Disponible para sesiones', desc:'Abierto/a a trabajos fotográficos' },
         { icon:'👗', title:'Desfiles / Pasarela', desc:'Disponible para desfiles' },
@@ -1618,8 +1513,8 @@
     diseno: {
       emoji: '✏️', label: 'Diseño & artes visuales',
       coachText: 'Foto, bio, tu rol y un portfolio claro multiplican tus posibilidades de ser contactado/a.',
-      videosTitle: 'Mi portfolio',
-      videosDesc: 'Pegá links de tu portfolio, Behance, Artstation o cualquier muestra de tu trabajo.',
+
+      videosDesc: 'Pegá un enlace público a una ilustración, un diseño o tu portfolio.',
       disponibilidad: [
         { icon:'💼', title:'Proyectos freelance', desc:'Disponible para encargos' },
         { icon:'🤝', title:'Colaboraciones', desc:'Busco co-crear con otros artistas' },
@@ -1635,8 +1530,8 @@
     tatuaje: {
       emoji: '🖋️', label: 'Tatuaje & arte corporal',
       coachText: 'Foto, bio, tus estilos y un portfolio de trabajos hacen tu perfil atractivo para clientes.',
-      videosTitle: 'Mi portfolio',
-      videosDesc: 'Pegá links de tu Instagram, portfolio o fotos de trabajos realizados.',
+
+      videosDesc: 'Pegá un enlace público a una foto, un reel o un trabajo terminado.',
       disponibilidad: [
         { icon:'📅', title:'Agenda abierta', desc:'Acepto turnos nuevos' },
         { icon:'✈️', title:'Guest spots', desc:'Disponible para tatuar en otros estudios' },
@@ -1652,8 +1547,8 @@
     danza: {
       emoji: '💃', label: 'Danza',
       coachText: 'Foto, bio, tu disciplina y al menos un video de tu trabajo marcan la diferencia.',
-      videosTitle: 'Mis videos / portfolio',
-      videosDesc: 'Pegá links de videos de presentaciones, clases o cualquier muestra de tu trabajo.',
+
+      videosDesc: 'Pegá un enlace público a una coreografía, una clase o una presentación.',
       disponibilidad: [
         { icon:'💃', title:'Busco proyecto/compañía', desc:'Quiero sumarme a un proyecto' },
         { icon:'🎬', title:'Sesiones / Shows', desc:'Disponible para presentaciones' },
@@ -1669,8 +1564,8 @@
     maquillaje: {
       emoji: '💄', label: 'Maquillaje, vestuario & FX',
       coachText: 'Foto, bio, tu especialidad y un portfolio claro son tu mejor presentación.',
-      videosTitle: 'Mi portfolio',
-      videosDesc: 'Pegá links de tu Instagram, portfolio o fotos de trabajos realizados.',
+
+      videosDesc: 'Pegá un enlace público a una foto, un reel o un trabajo terminado.',
       disponibilidad: [
         { icon:'📸', title:'Sesiones foto/video', desc:'Disponible para producciones' },
         { icon:'🎭', title:'Teatro / Cine', desc:'Disponible para proyectos escénicos' },
@@ -1685,8 +1580,8 @@
     circo: {
       emoji: '🎪', label: 'Circo & artes escénicas',
       coachText: 'Foto, bio, tu especialidad y al menos un video de tu trabajo hacen tu perfil irresistible.',
-      videosTitle: 'Mis videos / portfolio',
-      videosDesc: 'Pegá links de videos de tus actuaciones o presentaciones.',
+
+      videosDesc: 'Pegá un enlace público a un número, un ensayo o una presentación.',
       disponibilidad: [
         { icon:'🎪', title:'Espectáculos', desc:'Disponible para shows y eventos' },
         { icon:'🤝', title:'Colaboraciones', desc:'Busco armar propuesta con otros artistas' },
@@ -1701,8 +1596,8 @@
     escritura: {
       emoji: '✍️', label: 'Escritura & guión',
       coachText: 'Foto, bio, tu rol y links a publicaciones o trabajos completan tu perfil.',
-      videosTitle: 'Publicaciones / portfolio',
-      videosDesc: 'Pegá links a publicaciones, guiones publicados, portfolios o perfiles en plataformas de escritura.',
+
+      videosDesc: 'Pegá un enlace público a un texto, un guion o una publicación tuya.',
       disponibilidad: [
         { icon:'💼', title:'Proyectos freelance', desc:'Disponible para encargos de escritura' },
         { icon:'🤝', title:'Colaboraciones', desc:'Busco proyectos conjuntos' },
@@ -1906,9 +1801,9 @@
     const videosTitle = document.getElementById('videos-section-title');
     const videosDesc = document.getElementById('videos-section-desc');
     const sidebarVideos = document.getElementById('sidebar-videos-label');
-    if (videosTitle) videosTitle.textContent = config.videosTitle || 'Portfolio / videos';
-    if (videosDesc) videosDesc.textContent = config.videosDesc || 'Esta es tu vidriera.';
-    if (sidebarVideos) sidebarVideos.textContent = config.videosTitle || 'Portfolio / videos';
+    if (videosTitle) videosTitle.textContent = 'Muestras de trabajo';
+    if (videosDesc) videosDesc.textContent = config.videosDesc + ' El primer enlace queda destacado en tu perfil.';
+    if (sidebarVideos) sidebarVideos.textContent = 'Muestras de trabajo';
 
     // Actualizar display del rubro en el sidebar
     actualizarSidebarRubro(rubro);
@@ -1922,7 +1817,7 @@
     if (tipoCuentaActivo !== 'artista') {
       for(const id of ['musica','mi-rubro','mis-disciplinas','experiencia','referentes-section','ensayo','disponibilidad','sidebar-rubro-section','sidebar-link-musica','sidebar-link-mi-rubro','sidebar-link-ensayo','sidebar-link-referentes']) {const node=document.getElementById(id);if(node)node.style.display='none';}
       if(videosTitle)videosTitle.textContent='Trabajos y enlaces';
-      if(videosDesc)videosDesc.textContent='Estos enlaces son parte de la presentación de tu cuenta.';
+      if(videosDesc)videosDesc.textContent='Podés guardar enlaces públicos a tus trabajos.';
     }
   }
 
@@ -2160,11 +2055,40 @@
     }
   }
 
-  // VIDEO INPUT
-  function onVideoInput(el) {
-    if (el.value.trim()) el.classList.add('has-link');
-    else el.classList.remove('has-link');
-    showSaveBar();
+  function addSampleInput(value = '') {
+    const list = document.getElementById('video-links');
+    const index = list.childElementCount;
+    const row = document.createElement('div');
+    row.className = 'video-link-row';
+    const input = document.createElement('input');
+    input.id = 'work-url-' + (index + 1);
+    input.type = 'text';
+    input.inputMode = 'url';
+    input.autocapitalize = 'none';
+    input.spellcheck = false;
+    input.className = 'video-link-input';
+    input.placeholder = 'https://…';
+    input.value = value;
+    input.defaultValue = value;
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      document.getElementById('sample-error').textContent = '';
+      showSaveBar();
+    });
+    const label = document.createElement('label');
+    label.htmlFor = input.id;
+    label.textContent = index ? 'Enlace ' + (index + 1) : 'Primer enlace';
+    row.append(label, input);
+    list.append(row);
+    document.getElementById('add-work-sample').hidden = list.childElementCount >= 3;
+    return input;
+  }
+  document.getElementById('add-work-sample').addEventListener('click', () => addSampleInput().focus());
+  function loadSampleInputs(stored) {
+    const values = window.BuscARTEMuestras.split(stored);
+    document.getElementById('video-links').replaceChildren();
+    document.getElementById('sample-error').textContent = '';
+    for (const value of values.length ? values : ['']) addSampleInput(value);
   }
 
   // SAVE BAR
@@ -2256,14 +2180,7 @@
       // Género principal (solo para música)
 
 
-      // Videos
-      if (p.videos) {
-        const links = p.videos.split(',').map(s => s.trim()).filter(Boolean);
-        document.querySelectorAll('.video-link-input').forEach((input, i) => {
-          input.value = links[i] || '';
-          input.classList.toggle('has-link', !!links[i]);
-        });
-      }
+      loadSampleInputs(p.videos);
 
       // Redes
       if (p.redes) {
@@ -2508,7 +2425,32 @@
     const disciplinasEnviadas=esArtista ? window.BuscARTEDisciplinas.clone(disciplinasBorrador) : null;
     const principalEnviado=principalBorrador;
     const revisionDB=Number(perfilCargado.perfil_revision ?? 0);
-    const videos = [...document.querySelectorAll('.video-link-input')].map(i => normalizeUrl(i.value)).filter(Boolean).join(', ');
+    const sampleInputs = [...document.querySelectorAll('.video-link-input')];
+    const sampleValues = sampleInputs.map(input => input.value.trim()).filter(Boolean);
+    let videos;
+    if (JSON.stringify(sampleValues) !== JSON.stringify(window.BuscARTEMuestras.split(perfilCargado.videos))) {
+      const values = [];
+      for (const input of sampleInputs) {
+        const value = input.value.trim();
+        if (!value) continue;
+        const url = window.BuscARTEMuestras.normalize(value);
+        // Preservar filas históricas aunque alguna no se pueda presentar como enlace.
+        if (!url && value !== input.defaultValue) {
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', 'sample-error');
+          document.getElementById('sample-error').textContent = 'Pegá un enlace web completo a tu trabajo.';
+          input.focus();
+          return;
+        }
+        values.push(url || value);
+      }
+      videos = values.join(', ');
+      if (videos.length > 8000) {
+        document.getElementById('sample-error').textContent = 'Los enlaces superan el largo permitido. Acortá alguno para guardar.';
+        sampleInputs[0].focus();
+        return;
+      }
+    }
 
     if (!nombre) {
       showStatus('El nombre no puede quedar vacío.', 'error');
@@ -2558,7 +2500,7 @@
       const payload = {
         nombre,
         bio,
-        videos,
+        ...(videos !== undefined ? { videos } : {}),
         redes: JSON.stringify(redesObj),
         celular: document.getElementById('celular-input')?.value?.trim() || null,
         edad: parseInt(document.getElementById('edad-input')?.value || 0, 10) || null,
@@ -2596,6 +2538,7 @@
         disciplinasBorrador=window.BuscARTEDisciplinas.read(perfilCargado,true);principalBorrador=perfilCargado.rubro;
         camposPerfilCargados=disciplinasBorrador.details[rubroActivo]?.campos_especificos || {};renderDisciplinasEditor();
       }
+      if (videos !== undefined && profileEditRevision === revisionEnviada) loadSampleInputs(perfilCargado.videos);
       // Un fallo de caché local no puede convertir una actualización confirmada en un error remoto.
       try {
         localStorage.setItem('ba_name', nombre);

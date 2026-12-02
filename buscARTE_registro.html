@@ -335,6 +335,13 @@
             <span class="tipo-card-desc">Músico, actor, fotógrafo, bailarín, diseñador, tatuador y más. Creás un perfil visible en el tablón de tu rubro.</span>
           </span>
         </button>
+        <button type="button" class="tipo-card" id="tipo-proyecto" onclick="seleccionarTipo('visitante', 'proyecto')">
+          <span class="tipo-card-emoji" aria-hidden="true">🔎</span>
+          <span class="tipo-card-info">
+            <span class="tipo-card-title">Necesito un artista</span>
+            <span class="tipo-card-desc">Publicá qué necesitás para tu proyecto y recibí respuestas de artistas.</span>
+          </span>
+        </button>
         <button type="button" class="tipo-card" id="tipo-negocio" onclick="seleccionarTipo('negocio')">
           <span class="tipo-card-emoji">🏢</span>
           <span class="tipo-card-info">
@@ -345,7 +352,7 @@
         <button type="button" class="tipo-card" id="tipo-visitante" onclick="seleccionarTipo('visitante')">
           <span class="tipo-card-emoji">🛒</span>
           <span class="tipo-card-info">
-            <span class="tipo-card-title">Solo quiero comprar / vender / publicar algo</span>
+            <span class="tipo-card-title">Quiero comprar, vender o publicar un evento</span>
             <span class="tipo-card-desc">Accedé al marketplace, publicá un evento o anuncio puntual. Sin perfil artístico.</span>
           </span>
         </button>
@@ -719,8 +726,8 @@
 
     <!-- ─── STEP VISITANTE: Confirmación (solo visitantes) ─── -->
     <div class="form-step" id="step-visitante">
-      <div class="form-title">Casi listo 🛒</div>
-      <p class="form-subtitle">Confirmá que no sos un robot y creá tu cuenta para empezar a comprar, vender y publicar.</p>
+      <div class="form-title">Casi listo</div>
+      <p class="form-subtitle">Completá la verificación para crear tu cuenta.</p>
 
       <div class="form-actions" style="flex-direction:column;align-items:stretch;gap:1rem">
         <section class="captcha-panel" tabindex="-1" aria-labelledby="captcha-title-visitante" aria-describedby="captcha-status-visitante">
@@ -731,7 +738,7 @@
         </section>
         <div class="captcha-actions">
           <button type="button" class="btn-back" onclick="goStep('cuenta')">← Atrás</button>
-          <button type="button" class="btn-next" onclick="crearVisitante(this)" style="font-size:1rem;padding:0.9rem 2.5rem;">🛒 Crear mi cuenta</button>
+          <button type="button" class="btn-next" onclick="crearVisitante(this)" style="font-size:1rem;padding:0.9rem 2.5rem;">Crear mi cuenta</button>
         </div>
       </div>
     </div>
@@ -841,18 +848,35 @@ function goStep(stepId) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function seleccionarTipo(tipo) {
+let registroParaProyecto = false;
+const destinoProyecto = 'buscARTE_anuncios.html?publicar=busco';
+function esDestinoProyecto(destino) {
+  if (!destino) return false;
+  const url = new URL(destino, location.origin);
+  return url.pathname === '/buscARTE_anuncios.html' && url.searchParams.get('publicar') === 'busco';
+}
+function destinoTrasRegistro() {
+  return window.BuscARTESesion.requestedReturn() || (registroParaProyecto ? destinoProyecto : '');
+}
+function seleccionarTipo(tipo, intencion = tipo) {
   if (registroEnCurso || registroCreado) return;
   tipoCuenta = tipo;
-  document.querySelectorAll('.tipo-card').forEach(c => c.classList.remove('selected'));
-  document.getElementById('tipo-' + tipo).classList.add('selected');
-  document.querySelectorAll('.tipo-card').forEach(c => c.setAttribute('aria-pressed', String(c.id === 'tipo-' + tipo)));
+  registroParaProyecto = intencion === 'proyecto';
+  document.querySelectorAll('.tipo-card').forEach(c => {
+    const selected = c.id === 'tipo-' + intencion;
+    c.classList.toggle('selected', selected);
+    c.setAttribute('aria-pressed', String(selected));
+  });
+  document.querySelectorAll('a[data-auth-return="carry"]').forEach(link => { link.href = ingresoTrasRegistro(); });
   document.documentElement.style.setProperty('--neon', tipo === 'artista' ? RUBRO_COLORS[rubroSeleccionado] || '#d4f53c' : '#d4f53c');
   updateLeftPanel('tipo');
   // Adaptar label del nombre según tipo
   if (tipo === 'negocio') {
     document.getElementById('label-nombre').textContent = 'Nombre del negocio o espacio';
     document.getElementById('reg-nombre').placeholder = 'Ej: Estudio La Perla, Teatro El Convento...';
+  } else if (tipo === 'visitante') {
+    document.getElementById('label-nombre').textContent = '¿Cómo querés aparecer?';
+    document.getElementById('reg-nombre').placeholder = 'Tu nombre';
   } else {
     document.getElementById('label-nombre').textContent = 'Nombre artístico o cómo querés aparecer';
     document.getElementById('reg-nombre').placeholder = 'Ej: Lucía Moreno, La Maga, Los Piojos...';
@@ -1424,7 +1448,7 @@ async function crearVisitante(btn) {
 
   registroEnCurso = true;
   if (btn) { btn.textContent = 'Creando...'; btn.style.opacity = '0.7'; btn.disabled = true; }
-  const restoreBtn = () => { if (btn) { btn.textContent = '🛒 Crear mi cuenta'; btn.style.opacity = '1'; btn.disabled = registroSinConfirmar; } };
+  const restoreBtn = () => { if (btn) { btn.textContent = 'Crear mi cuenta'; btn.style.opacity = '1'; btn.disabled = registroSinConfirmar; } };
 
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/registrar_usuario`, {
@@ -1570,7 +1594,7 @@ function guardarSesionRegistro(id, nombre, tipo, rubro = '', referentes = '', ge
 }
 
 function ingresoTrasRegistro() {
-  return window.BuscARTESesion.authLink('buscARTE_login.html', window.BuscARTESesion.requestedReturn());
+  return window.BuscARTESesion.authLink('buscARTE_login.html', destinoTrasRegistro());
 }
 function mostrarRegistroSinSesion() {
   // The server already created the account: offer login instead of another POST.
@@ -1632,12 +1656,18 @@ function personalizarExito() {
     btnEl.textContent = 'Empezar a explorar →';
     btnEl.href = 'buscARTE_busqueda.html?rubro=' + encodeURIComponent(rubroSeleccionado);
   }
-  const destination = window.BuscARTESesion.requestedReturn();
+  const destination = destinoTrasRegistro();
   if (destination) {
     btnEl.href = '/' + destination;
-    btnEl.textContent = destination.startsWith('buscARTE_perfil_publico.html') ? 'Volver al perfil →'
+    if (esDestinoProyecto(destination)) {
+      iconEl.textContent = '✓';
+      btnEl.textContent = 'Preparar mi búsqueda →';
+      subEl.textContent = 'Tu cuenta está lista. Elegí qué artista necesitás y contá los detalles de tu proyecto.';
+    } else {
+      btnEl.textContent = destination.startsWith('buscARTE_perfil_publico.html') ? 'Volver al perfil →'
       : destination.startsWith('buscARTE_anuncio_detalle.html') ? 'Volver al anuncio →' : 'Continuar →';
-    subEl.textContent = 'Tu cuenta está lista. Podés volver a donde estabas.';
+      subEl.textContent = 'Tu cuenta está lista. Podés volver a donde estabas.';
+    }
   }
 }
 
@@ -1914,6 +1944,7 @@ function renderArtists() {
 // ═══════════════════════════════════════
 window.addEventListener('DOMContentLoaded', () => {
   // Pre-render objetivos para música (por si acaso)
+  if (esDestinoProyecto(window.BuscARTESesion.requestedReturn())) seleccionarTipo('visitante', 'proyecto');
   const grid = document.getElementById('objetivo-grid');
   if (grid) {
     const opts = objetivosXRubro.musica;

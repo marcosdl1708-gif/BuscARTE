@@ -64,6 +64,49 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
 }
 const menuPages = ['buscARTE_busqueda.html', 'buscARTE_anuncios.html', 'buscARTE_anuncio_detalle.html?id=9104',
   'buscARTE_perfil.html', 'buscARTE_perfil_publico.html?id=9002', 'buscARTE_mensajes.html', 'buscARTE_guardados.html', 'buscARTE_mis_anuncios.html'];
+async function assertHeaderAlignment(page, width, route) {
+  const controls = await page.locator('nav #nav-guest a, nav .nav-search button, nav #nav-avatar-btn').evaluateAll(elements =>
+    elements.filter(el => el.getClientRects().length).map(el => {
+      const box = el.getBoundingClientRect();
+      const content = document.createRange();
+      content.selectNodeContents(el);
+      const label = content.getBoundingClientRect();
+      return { name:el.textContent.trim(), height:box.height, left:box.left, right:box.right,
+        dx:label.left + label.width / 2 - box.left - box.width / 2,
+        dy:label.top + label.height / 2 - box.top - box.height / 2 };
+    }));
+  assert.ok(controls.length > 0);
+  for (const control of controls) {
+    const detail = route + ' ' + width + 'px ' + JSON.stringify(control);
+    assert.ok(control.height >= 44 && control.left >= 0 && control.right <= width + 1, detail);
+    assert.ok(Math.abs(control.dx) <= 1.5 && Math.abs(control.dy) <= 1.5, detail);
+  }
+}
+
+for (const width of [320, 390, 768, 1366]) {
+  test(`Header labels stay centered in their touch targets at ${width}px`, async t => {
+    for (const route of ['buscARTE_busqueda.html?rubro=audiovisual', 'buscARTE_anuncios.html',
+      'buscARTE_perfil_publico.html?id=9002', 'index.html', 'buscARTE_privacidad.html']) {
+      const f = await setupFixture({browser, sources, width, route, profiles:[other],
+        init:() => localStorage.setItem('buscarte_meta_consent_v2_2026-10-15','denied')});
+      t.after(f.close);
+      const register = f.page.locator('#nav-guest .btn-neon');
+      await register.waitFor();
+      await assertHeaderAlignment(f.page, width, route);
+      if (route.startsWith('buscARTE_busqueda')) {
+        await register.hover();
+        await assertHeaderAlignment(f.page, width, route);
+        await f.page.keyboard.press('Tab');
+        await register.focus();
+        assert.ok(await register.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
+        await assertHeaderAlignment(f.page, width, route);
+      }
+    }
+    const { page } = await setup(t, 'buscARTE_busqueda.html', width, 844);
+    assert.equal(await page.locator('#nav-guest').isVisible(), false);
+    await assertHeaderAlignment(page, width, 'Directorio con sesión');
+  });
+}
 for (const width of [320, 390, 1024]) {
   test(`Anuncio a ${width}px: el título y el enlace largo se leen sin desbordar los controles`, async t => {
     const announcement = {

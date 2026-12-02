@@ -391,6 +391,7 @@ test('deployed mobile announcement dialog scrolls, traps focus and preserves typ
   await f.page.keyboard.press('Shift+Tab');
   assert.equal(await f.page.locator('.btn-submit').evaluate(el => el === document.activeElement), true);
   await f.page.locator('#form-busco textarea').fill('Borrador aislado servido desde deploy.');
+  await f.page.locator('.proyecto-detalles summary').click();
   await f.page.locator('#busco-chips-especificos').getByRole('button', { name: 'Guitarra', exact: true }).click();
   await f.page.evaluate(() => selectTipo('jam', document.querySelector('.modal-tipo-btn[onclick*=jam]')));
   await f.page.locator('#jam-titulo').fill('Evento fixture sin publicar');

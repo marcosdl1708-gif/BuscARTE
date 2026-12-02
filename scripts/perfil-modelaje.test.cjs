@@ -42,17 +42,6 @@ test('Modelaje respeta aliases antiguos, datos vacíos y ausencia sin usar géne
   ]) assert.equal(fixture('modelaje', fields).node('perfil-generos').innerHTML, '—');
 });
 
-test('El estado vacío de portfolio es neutro sólo para Modelaje, al iniciar y al cargar', () => {
-  const {node, context} = fixture('modelaje', {});
-  assert.equal(node('#perfil-videos > .video-item-empty:only-child').textContent, 'Sin material de portfolio cargado');
-  assert.equal(context.getPortfolioEmptyText('modelaje'), 'Sin material de portfolio cargado');
-  for (const rubro of ['musica','actuacion','audiovisual','diseno','tatuaje','danza','maquillaje','circo','escritura']) {
-    assert.equal(context.getPortfolioEmptyText(rubro), 'Sin videos cargados');
-  }
-  assert.match(html, /if \(videosEl\) videosEl\.innerHTML = `[^\n]+getPortfolioEmptyText\(rubro\)/);
-  assert.match(html, /if \(videosEl && p\.videos\)/);
-});
-
 test('Música y Danza conservan su sección y todos los scripts inline siguen siendo válidos', () => {
   assert.match(fixture('musica', {}, {generos:'Rock, Jazz'}).node('perfil-generos').innerHTML, />Rock</);
   assert.match(fixture('danza', {rol:['Bailarín/a'], disciplina:['Tango']}).node('perfil-generos').innerHTML, />Tango</);

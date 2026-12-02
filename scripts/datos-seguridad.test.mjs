@@ -585,7 +585,9 @@ test('ad writes reject forged owner/privilege fields and derive discipline from 
 test('visitor ad restrictions and neutral Marketplace survive secure transport',async()=>{
   await withBackend({user:{tipo_cuenta:'visitante',rubro:''}},async({apiCalls})=>{
     const base={user_id:701,titulo:'Fixture',descripcion:'Fixture',rubro:'musica'};
-    for(const tipo of ['busco','ofrezco','clases'])assert.equal((await datos(request('/rest/v1/anuncios',{method:'POST',body:{...base,tipo}}))).status,403);
+    for(const tipo of ['ofrezco','clases'])assert.equal((await datos(request('/rest/v1/anuncios',{method:'POST',body:{...base,tipo}}))).status,403);
+    for(const rubro_buscado of [undefined,'desconocido','circo'])assert.equal((await datos(request('/rest/v1/anuncios',{method:'POST',body:{...base,tipo:'busco',rubro_buscado}}))).status,400);
+    assert.equal((await datos(request('/rest/v1/anuncios',{method:'POST',body:{...base,tipo:'busco',rubro_buscado:'musica'}}))).status,201);
     for(const tipo of ['jam','vende'])assert.equal((await datos(request('/rest/v1/anuncios',{method:'POST',body:{...base,tipo}}))).status,201);
     for(const saved of apiCalls('/rest/v1/anuncios','POST'))assert.equal(saved.body.rubro,saved.body.tipo==='vende'?null:'musica');
   });

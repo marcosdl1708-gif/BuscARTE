@@ -259,7 +259,7 @@ if (baselineMode) {
 
   for (const mode of ['guest', 'member']) {
     test(`buscARTE_index.html: ${mode} can open public categories with Enter`, async t => {
-      for (const [num, destination] of [['01', 'buscARTE_busqueda.html'], ['02', 'buscARTE_anuncios.html?tipo=busco'], ['03', 'buscARTE_anuncios.html?tipo=jam']]) {
+      for (const [num, destination] of [['01', 'buscARTE_anuncios.html?publicar=busco'], ['02', 'buscARTE_anuncios.html?tipo=busco'], ['03', 'buscARTE_anuncios.html?tipo=jam']]) {
         const user = mode === 'member' ? {id:711, nombre:'Artista de prueba', tipo_cuenta:'artista', rubro:'musica'} : null;
         const f = await setupFixture({browser, route:'buscARTE_index.html', user, profiles:user ? [user] : []});
         t.after(f.close);

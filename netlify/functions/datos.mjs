@@ -299,7 +299,7 @@ async function write(table, route, request, user, context) {
     if(request.method!=='POST')return fail(403);
     if(!await rate(request,'ad',5,300))return fail(429);
     const allowed=COLUMNS.anuncios.split(',').filter(field=>!['id','created_at','vistas','oculto','oculto_at','vencido_at'].includes(field));
-    if(!only(payload,allowed) || !same(payload.user_id,user) || !['busco','ofrezco','clases','jam','vende'].includes(payload.tipo) || !str(payload.titulo,300) || !payload.titulo.trim() || (user.tipo_cuenta==='visitante'&&!['jam','vende'].includes(payload.tipo)))return fail(403);
+    if(!only(payload,allowed) || !same(payload.user_id,user) || !['busco','ofrezco','clases','jam','vende'].includes(payload.tipo) || !str(payload.titulo,300) || !payload.titulo.trim() || (user.tipo_cuenta==='visitante'&&!['busco','jam','vende'].includes(payload.tipo)))return fail(403);
     if(!['artista','negocio','visitante'].includes(user.tipo_cuenta))return fail(403);
     for(const [key,value] of Object.entries(payload)) {
       if(['user_id','estado'].includes(key))continue;
@@ -312,6 +312,7 @@ async function write(table, route, request, user, context) {
       try { const photo=new URL(payload[key]);const prefix='/storage/v1/object/public/fotos-anuncios/'+uid+'-';if(photo.origin!=='https://xiaanchoanxmampegoay.supabase.co' || photo.username || photo.password || !photo.pathname.startsWith(prefix) || !/^[A-Za-z0-9-]+\.(?:jpg|jpeg|png|webp)$/.test(photo.pathname.slice(prefix.length)) || photo.search || photo.hash)return fail(403); }catch{return fail(400);}
     }
     if(payload.rubro_buscado && !RUBROS.has(payload.rubro_buscado))return fail(400);
+    if(user.tipo_cuenta==='visitante' && payload.tipo==='busco' && (!RUBROS.has(payload.rubro_buscado) || payload.rubro_buscado!==payload.rubro))return fail(400,'Elegí el rubro de la persona que buscás.');
     if(user.tipo_cuenta!=='artista' && payload.tipo!=='vende' && !RUBROS.has(payload.rubro))return fail(400,'Elegí la comunidad a la que se dirige el anuncio.');
     if(user.tipo_cuenta==='artista' && payload.tipo!=='vende' && !belongsTo(user,payload.rubro??user.rubro))return fail(403,'Elegí una disciplina de tu perfil para publicar.');
     payload.user_id=uid;payload.estado='activo';

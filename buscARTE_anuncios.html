@@ -959,6 +959,16 @@
 <script src="/assets/js/menu-cuenta.js"></script>
 <link rel="stylesheet" href="/assets/css/escena.css">
 <link rel="stylesheet" href="/assets/css/cursor.css">
+<style>
+  #proyecto-acceso { margin-bottom:1rem; padding:1rem; border:1px solid var(--neon); border-radius:8px; background:var(--negro2); scroll-margin-top:6rem; }
+  #proyecto-acceso h2 { margin:0; font:700 1.35rem/1.2 var(--font-display); }
+  #proyecto-acceso p { margin:.45rem 0 .8rem; line-height:1.5; }
+  .proyecto-acceso-acciones { display:flex; flex-wrap:wrap; gap:.55rem; }
+  .proyecto-acceso-acciones a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.55rem 1rem; border:1px solid var(--gris2); border-radius:6px; text-decoration:none; color:var(--blanco); text-align:center; }
+  .proyecto-acceso-acciones a:first-child { background:var(--neon); border-color:var(--neon); color:var(--negro); font-weight:700; }
+  .proyecto-detalles > summary { min-height:44px; padding:.65rem 0; color:var(--blanco); cursor:pointer; }
+  #busco-condiciones { appearance:auto; }
+</style>
 </head>
 <body data-marketplace="false">
 <div class="cursor" id="cursor"></div>
@@ -1008,8 +1018,15 @@
 <button class="mchip" onclick="seleccionarRubroBusco('escritura',this)">✍️ Escritura & guión</button>
 </div>
 </div>
-<div class="mfield"><label>Título</label><input placeholder="Ej: Busco bajista para banda de rock en CABA" type="text"/></div>
-<div class="mfield"><label>Descripción</label><textarea placeholder="Qué buscás, experiencia requerida, frecuencia de ensayo..."></textarea></div>
+<div class="mfield"><label for="busco-titulo">¿Qué necesitás?</label><input id="busco-titulo" maxlength="300" placeholder="Ej: Busco fotógrafa para una campaña" type="text"/></div>
+<div class="mfield"><label for="busco-zona">¿Dónde?</label><input id="busco-zona" maxlength="160" placeholder="Ciudad y barrio, o a distancia" type="text"/></div>
+<div class="mfield"><label for="busco-cuando">¿Para cuándo? <span class="opt">Opcional</span></label><input id="busco-cuando" maxlength="100" placeholder="Ej: durante febrero, un fin de semana" type="text"/></div>
+<div class="mfield"><label for="busco-condiciones">Tipo de propuesta</label><select id="busco-condiciones">
+  <option>A convenir</option><option>Trabajo pago</option><option>Colaboración</option>
+</select></div>
+<div class="mfield"><label for="busco-presupuesto">Presupuesto <span class="opt">Opcional</span></label><input id="busco-presupuesto" maxlength="100" placeholder="Ej: ARS 100.000 por jornada" type="text"/></div>
+<div class="mfield"><label for="busco-descripcion">Contá de qué se trata</label><textarea id="busco-descripcion" maxlength="7300" placeholder="Qué va a hacer el artista y qué necesita saber para responderte."></textarea></div>
+<details class="proyecto-detalles"><summary>Agregar especialidades (opcional)</summary>
 <div class="mfield" id="busco-chips-especificos">
 <!-- Se rellena dinámicamente por seleccionarRubroBusco() -->
 <label>Instrumento / Rol <span class="opt">— podés elegir varios</span></label>
@@ -1044,7 +1061,7 @@
 <button class="mchip" onclick="this.classList.toggle('on')">Otro</button>
 </div>
 </div>
-<div class="mfield"><label>Zona / barrio</label><input id="busco-zona" placeholder="Ej: Almagro, CABA" type="text"/></div>
+</details>
 </div>
 <!-- ME OFREZCO -->
 <div class="modal-form" id="form-ofrezco">
@@ -1398,6 +1415,11 @@
 </aside>
 <!-- ═══ ANUNCIOS ═══ -->
 <div class="anuncios-main">
+<section id="proyecto-acceso" aria-labelledby="proyecto-acceso-titulo" hidden>
+  <h2 id="proyecto-acceso-titulo" tabindex="-1">¿Qué artista necesitás?</h2>
+  <p>Ingresá o creá tu cuenta gratis para publicar una búsqueda y recibir respuestas.</p>
+  <div class="proyecto-acceso-acciones"><a id="proyecto-registro" href="buscARTE_registro.html">Crear cuenta</a><a id="proyecto-login" href="buscARTE_login.html">Ingresar</a></div>
+</section>
 <div class="main-header">
 <div>
 <div class="main-title"><span id="anuncios-count">—</span> <span id="anuncios-heading-label">anuncios</span></div>
@@ -1773,10 +1795,25 @@
   // MODAL
   function openModal(tipo) {
     if (anuncioEnviando || document.getElementById('modal')?.classList.contains('open')) return
+    if (tipo === 'busco' && window.BuscARTESesion?.status !== 'verified') {
+      const sesion = window.BuscARTESesion
+      if (!sesion) return
+      if (sesion.status === 'pending') { sesion.ready.then(() => openModal(tipo)); return }
+      if (sesion.status === 'anonymous') {
+        const url = new URL(location.href)
+        url.searchParams.set('publicar', 'busco')
+        document.getElementById('proyecto-registro').href = sesion.authLink('buscARTE_registro.html', url.href)
+        document.getElementById('proyecto-login').href = sesion.authLink('buscARTE_login.html', url.href)
+        document.getElementById('proyecto-acceso').hidden = false
+        document.getElementById('proyecto-acceso').scrollIntoView({block:'start'})
+        document.getElementById('proyecto-acceso-titulo').focus({preventScroll:true})
+      }
+      return
+    }
     if (!requireLogin('publicar')) return
     if (publishState === 'uncertain') tipo = currentTipo
     tipo = canonicalTipo(tipo || 'busco')
-    // Visitante: si pide un tipo no permitido (busco/ofrezco/clases), caer al primero permitido.
+    // Si el tipo solicitado no corresponde a esta cuenta, mostrar uno permitido.
     const permitidos = publicarTiposPermitidos()
     if (permitidos && !permitidos.includes(tipo)) tipo = permitidos[0]
     currentTipo = tipo
@@ -1811,6 +1848,11 @@
     const modal = document.getElementById('modal')
     if (!modal?.classList.contains('open')) return
     if (modal) modal.classList.remove('open')
+    const url = new URL(location.href)
+    if (url.searchParams.has('publicar')) {
+      url.searchParams.delete('publicar')
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+    }
     if (modalBodyAnterior) Object.assign(document.body.style, modalBodyAnterior)
     window.scrollTo({ top:modalScrollAnterior, behavior:'instant' })
     modalFocusAnterior?.focus({ preventScroll:true })
@@ -1820,6 +1862,7 @@
     formRubrosRenderizados.clear()
     document.querySelectorAll('.modal-form input, .modal-form textarea').forEach(el => { el.value = '' })
     document.querySelectorAll('.modal-form select').forEach(el => { el.selectedIndex = 0 })
+    document.querySelector('.proyecto-detalles').open = false
     document.querySelectorAll('.modal-form .mchip').forEach(el => el.classList.remove('on'))
     document.querySelectorAll('.radio-group').forEach(group => {
       group.querySelectorAll('.radio-btn').forEach((btn, i) => btn.classList.toggle('selected', i === 0))
@@ -1850,7 +1893,7 @@
     if (!document.getElementById('modal')?.classList.contains('open')) return
     if (e.key === 'Escape') { e.preventDefault(); closeModal(); return }
     if (e.key !== 'Tab') return
-    const targets = [...document.querySelectorAll('#modal button:not(:disabled), #modal a[href], #modal input:not(:disabled), #modal select:not(:disabled), #modal textarea:not(:disabled)')]
+    const targets = [...document.querySelectorAll('#modal button:not(:disabled), #modal a[href], #modal input:not(:disabled), #modal select:not(:disabled), #modal textarea:not(:disabled), #modal summary')]
       .filter(el => !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
     const first = targets[0], last = targets[targets.length - 1]
     if (!first) { e.preventDefault(); return }
@@ -2176,10 +2219,10 @@
     const btn = document.querySelector('.btn-submit')
     const formActivo = document.querySelector('.modal-form.active')
     const tipo = canonicalTipo(formActivo?.id?.replace('form-', '') || currentTipo)
-    // Visitante: solo puede publicar evento o compra-venta (defensa por si quedó un form viejo abierto).
+    // Revalidar también si quedó un formulario abierto al cambiar de cuenta.
     const permitidosPub = publicarTiposPermitidos()
     if (permitidosPub && !permitidosPub.includes(tipo)) {
-      alert('Como visitante podés publicar un evento o vender en Compra-venta. Para publicar como artista, creá tu perfil artístico.')
+      alert('Con esta cuenta podés buscar artistas, publicar eventos y vender en el marketplace.')
       return
     }
     const miId = normalizeId(localStorage.getItem('ba_user_id'))
@@ -2199,8 +2242,7 @@
 
     if (tipo === 'busco' || tipo === 'ofrezco') {
       const form = document.getElementById('form-' + tipo)
-      const inputs = [...form.querySelectorAll('input[type=text]')]
-      datos.titulo = inputs[0]?.value?.trim()
+      datos.titulo = document.getElementById(tipo + '-titulo').value.trim()
       datos.descripcion = form.querySelector('textarea')?.value?.trim()
       // En "busco" los chips de campo viven en #busco-chips-especificos; NO tomar el
       // selector de rubro (#busco-rubro-chips) o su label (ej. "🎵 Música") se guardaría como dato.
@@ -2210,12 +2252,18 @@
       datos.generos = chips.filter(c => GENEROS.includes(c) && !INSTRUMENTOS.includes(c)).join(', ')
       // Chips específicos de rubros no musicales (rol, estilo, etc.) → tags
       datos.tags = chips.filter(c => !INSTRUMENTOS.includes(c) && !GENEROS.includes(c)).join(', ')
-      datos.zona = inputs[inputs.length - 1]?.value?.trim()
+      datos.zona = document.getElementById(tipo + '-zona').value.trim()
       if (!datos.titulo && tipo === 'ofrezco') datos.titulo = datos.instrumentos ? `Me ofrezco: ${datos.instrumentos}` : 'Me ofrezco como artista'
       // rubro_buscado — determina en qué tablón aparece el anuncio
       if (tipo === 'busco') {
         datos.rubro_buscado = buscoRubroSeleccionado
+        if (!datos.titulo && !datos.descripcion) throw new Error('Contá qué artista necesitás en el título o la descripción.')
         if (!datos.titulo) datos.titulo = `Busco ${RUBROS_LABELS[datos.rubro_buscado] || 'artista'}`
+        const cuando = document.getElementById('busco-cuando').value.trim()
+        const condiciones = document.getElementById('busco-condiciones').value
+        const presupuesto = document.getElementById('busco-presupuesto').value.trim()
+        const detalles = [cuando && 'Para cuándo: ' + cuando, 'Propuesta: ' + condiciones, presupuesto && 'Presupuesto: ' + presupuesto].filter(Boolean)
+        datos.descripcion = [datos.descripcion, detalles.join('\n')].filter(Boolean).join('\n\n')
       }
     }
 
@@ -2736,10 +2784,10 @@
   }
 
   // ─── Gating por tipo de cuenta ───
-  // Visitante (según el plan): solo puede publicar EVENTOS y COMPRA-VENTA.
+  // Las cuentas personales pueden buscar artistas, publicar eventos y vender.
   // Devuelve null = sin restricción (artista/negocio o tipo aún desconocido → no bloqueamos).
   function publicarTiposPermitidos() {
-    return cuentaPublicadora().tipo_cuenta === 'visitante' ? ['jam','vende'] : null
+    return cuentaPublicadora().tipo_cuenta === 'visitante' ? ['busco','jam','vende'] : null
   }
 
   // Renderiza la UI de PUBLICAR (sidebar derecha + botones del modal) según TU rubro y tu tipo
@@ -2751,8 +2799,8 @@
     const permitidos = publicarTiposPermitidos()
     let pubItems
     if (permitidos) {
-      // Visitante: set fijo de evento + compra-venta, independiente del rubro.
       pubItems = [
+        { tipo:'busco', icon:'🔍', label:'Busco artista', desc:'Encontrá a alguien para tu proyecto' },
         { tipo:'jam',   icon:'📅', label:'Evento',        desc:'Publicá un evento abierto' },
         { tipo:'vende', icon:'🛒', label:'Vendo / Alquilo', desc:'Instrumentos, equipos, objetos' },
       ]
@@ -3469,6 +3517,10 @@
     }
     cargarStatsSidebar()
     cargarTipoCuenta()
+    if (parametrosTablon.get('publicar') === 'busco') {
+      await window.BuscARTESesion.ready
+      if (window.BuscARTESesion.status !== 'unavailable') openModal('busco')
+    }
   }
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', initAnunciosPage)
   else initAnunciosPage()

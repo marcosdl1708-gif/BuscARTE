@@ -334,7 +334,7 @@ test('changing the implicit profile never attributes the previous account videos
   await f.update({ ba_user_id: '320', ba_name: 'Persona Ajena' }, 'pageshow');
   await f.page.waitForFunction(() => document.body.dataset.profileState === 'own' && document.querySelector('#perfil-nombre').textContent === 'Persona Ajena');
   assert.equal(await f.page.locator('#perfil-videos a').count(), 0);
-  assert.match(await f.page.locator('#perfil-videos').innerText(), /sin videos/i);
+  assert.equal(await f.page.locator('#edit-samples').innerText(), 'Sumar una muestra de trabajo');
 });
 
 test('an unavailable profile also rejects programmatic message, save and report attempts', async t => {

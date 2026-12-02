@@ -7,6 +7,7 @@
 <script defer src="/assets/js/avisos-dispositivo.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
+  <script src="/assets/js/muestras.js"></script>
 <script src="/assets/js/moderacion.js"></script>
 <link rel="stylesheet" href="/assets/css/moderacion.css">
 <meta charset="UTF-8">
@@ -197,34 +198,18 @@
   .ref-chip:hover { border-color:var(--gris2); }
   .ref-icon { font-size:.85rem; }
 
-  /* VIDEOS */
-  .videos-grid { display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#1c1c1c; }
-  .video-item {
-    background:var(--negro2);
-    aspect-ratio:16/9;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:.6rem;cursor:none;transition:background .2s;
-    position:relative;overflow:hidden;
-    text-decoration:none;
+  .work-samples { margin:.65rem 0;max-width:32rem;min-width:0; }
+  .work-samples h2 { margin:0 0 .15rem;color:var(--gris);font:600 .8rem/1.4 var(--font-body); }
+  .work-samples a, .work-samples summary {
+    display:flex;align-items:center;gap:.55rem;min-height:44px;box-sizing:border-box;padding:.5rem .7rem;
+    font:500 .9rem/1.35 var(--font-body);color:var(--blanco);overflow-wrap:anywhere;text-decoration:none;
   }
-  .video-item:hover { background:#161616; }
-  .video-item:hover .play-btn { transform:scale(1.1); }
-  .play-btn {
-    width:44px;height:44px;border-radius:50%;
-    background:rgba(212,245,60,.15);border:1px solid rgba(212,245,60,.3);
-    display:flex;align-items:center;justify-content:center;
-    font-size:1rem;transition:transform .2s;
-    color:var(--neon);
-  }
-  .video-platform { font-size:.7rem;color:var(--gris);letter-spacing:.08em;text-transform:uppercase; }
-  .video-label { font-size:.75rem;color:var(--blanco);text-align:center;padding:0 1rem; }
-  .video-item-empty {
-    background:var(--negro);
-    border:1px dashed var(--gris3);
-    aspect-ratio:16/9;
-    display:flex;align-items:center;justify-content:center;
-    font-size:.75rem;color:var(--gris2);
-  }
+  .work-samples a:hover { text-decoration:underline; }
+  .work-samples #perfil-videos > a { border:1px solid var(--neon);border-radius:6px; }
+  .work-samples .external-mark { color:var(--neon);margin-left:auto;flex:none; }
+  .work-samples summary { cursor:pointer;display:list-item;align-content:center; }
+  .work-samples a:focus-visible, .work-samples summary:focus-visible { outline:2px solid var(--neon);outline-offset:2px; }
+  .work-samples #edit-samples { color:var(--neon); }
 
   /* DISPONIBILIDAD */
   .disp-chips { display:flex;flex-wrap:wrap;gap:.5rem; }
@@ -398,7 +383,6 @@
       border-bottom:1px solid #1c1c1c !important;
     }
     .profile-main, .profile-sidebar { padding:1.25rem !important; }
-    .videos-grid { grid-template-columns:1fr !important; }
     .section-title { font-size:1.1rem !important; }
   }
 
@@ -496,7 +480,6 @@
     }
     .profile-main, .profile-sidebar { padding:1.25rem !important; }
     .profile-stats { grid-template-columns:repeat(2,1fr) !important; gap:1px !important; }
-    .videos-grid { grid-template-columns:1fr !important; }
     .section-title { font-size:1.1rem !important; }
     .profile-tagline { font-size:.82rem !important; }
     .profile-hero { padding:1.25rem 1rem 0 !important; }
@@ -860,6 +843,11 @@
         Generando resumen...
       </div>
 
+      <section id="work-samples" class="work-samples" aria-labelledby="work-samples-title" hidden>
+        <h2 id="work-samples-title">Trabajos y portfolio</h2>
+        <div id="perfil-videos"></div>
+        <a id="edit-samples" href="buscARTE_perfil.html#videos" hidden>Sumar una muestra de trabajo</a>
+      </section>
       <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       <div class="profile-tags" id="perfil-tags">
         
@@ -933,11 +921,6 @@
     <div class="section" id="section-referentes">
       <div class="section-title" id="section-title-referentes"><span class="icon">🎸</span> Referentes musicales</div>
       <div class="referentes-list" id="perfil-referentes">—</div>
-    </div>
-
-    <div class="section">
-      <div class="section-title" id="section-title-portfolio"><span class="icon">🎬</span> Videos tocando</div>
-      <div class="videos-grid" id="perfil-videos"><div class="video-item-empty">Sin videos cargados</div></div>
     </div>
 
     <div class="section">
@@ -1114,6 +1097,11 @@
     const show = (id, visible) => { const el = document.getElementById(id); if (el) el.hidden = !visible; };
     show('profile-owner-note', own);
     show('edit-profile-link', own);
+    const artist = ready && (!perfilCargado.tipo_cuenta || perfilCargado.tipo_cuenta === 'artista');
+    const hasSamples = document.getElementById('perfil-videos').childElementCount > 0;
+    show('work-samples', artist && (own || hasSamples));
+    show('edit-samples', artist && own);
+    document.getElementById('edit-samples').textContent = hasSamples ? 'Editar muestras' : 'Sumar una muestra de trabajo';
     show('contact-profile-btn', ready && !own);
     show('contact-card', ready && !own);
     if (ready && !own) {
@@ -1335,35 +1323,25 @@
 
   const RUBROS_PERFIL_CONFIG = {
     musica:     { rolLabel:'Instrumento', generoLabel:'Género', fallbackRol:'Músico',
-                  secGeneros:{icon:'🎵',title:'Géneros'}, secRef:{show:true,icon:'🎸',title:'Referentes musicales'},
-                  secPortfolio:{icon:'🎬',title:'Videos tocando'} },
+                  secGeneros:{icon:'🎵',title:'Géneros'}, secRef:{show:true,icon:'🎸',title:'Referentes musicales'} },
     actuacion:  { rolLabel:'Rol', generoLabel:'Disciplina', fallbackRol:'Actor/Actriz',
-                  secGeneros:{icon:'🎭',title:'Disciplina / Escena'}, secRef:{show:false},
-                  secPortfolio:{icon:'🎬',title:'Reel / Demo'} },
+                  secGeneros:{icon:'🎭',title:'Disciplina / Escena'}, secRef:{show:false} },
     audiovisual:{ rolLabel:'Perfil', generoLabel:'Especialidad', fallbackRol:'Artista audiovisual',
-                  secGeneros:{icon:'🎬',title:'Especialidades'}, secRef:{show:false},
-                  secPortfolio:{icon:'🎬',title:'Portfolio / Reel'} },
+                  secGeneros:{icon:'🎬',title:'Especialidades'}, secRef:{show:false} },
     modelaje:   { rolLabel:'Tipo de trabajo', generoLabel:'Género', fallbackRol:'Modelo',
-                  secGeneros:{icon:'👗',title:'Tipo de trabajo',field:'tipo_trabajo'}, secRef:{show:false},
-                  secPortfolio:{icon:'📸',title:'Portfolio / Fotos',emptyText:'Sin material de portfolio cargado'} },
+                  secGeneros:{icon:'👗',title:'Tipo de trabajo',field:'tipo_trabajo'}, secRef:{show:false} },
     diseno:     { rolLabel:'Rol', generoLabel:'Estilo', fallbackRol:'Diseñador/a',
-                  secGeneros:{icon:'✏️',title:'Estilo / Técnica'}, secRef:{show:false},
-                  secPortfolio:{icon:'🖼️',title:'Portfolio'} },
+                  secGeneros:{icon:'✏️',title:'Estilo / Técnica'}, secRef:{show:false} },
     tatuaje:    { rolLabel:'Rol', generoLabel:'Estilo', fallbackRol:'Tatuador/a',
-                  secGeneros:{icon:'🖋️',title:'Estilo de trabajo'}, secRef:{show:false},
-                  secPortfolio:{icon:'📸',title:'Portfolio / Trabajos'} },
+                  secGeneros:{icon:'🖋️',title:'Estilo de trabajo'}, secRef:{show:false} },
     danza:      { rolLabel:'Rol', generoLabel:'Disciplina', fallbackRol:'Bailarín/a',
-                  secGeneros:{icon:'💃',title:'Disciplina'}, secRef:{show:false},
-                  secPortfolio:{icon:'🎬',title:'Videos / Demo'} },
+                  secGeneros:{icon:'💃',title:'Disciplina'}, secRef:{show:false} },
     maquillaje: { rolLabel:'Rol', generoLabel:'Especialidad', fallbackRol:'Artista de maquillaje',
-                  secGeneros:{icon:'💄',title:'Especialidad'}, secRef:{show:false},
-                  secPortfolio:{icon:'📸',title:'Portfolio / Trabajos'} },
+                  secGeneros:{icon:'💄',title:'Especialidad'}, secRef:{show:false} },
     circo:      { rolLabel:'Especialidad', generoLabel:'Modalidad', fallbackRol:'Artista de circo',
-                  secGeneros:{icon:'🎪',title:'Especialidad / Modalidad'}, secRef:{show:false},
-                  secPortfolio:{icon:'🎬',title:'Videos / Demo'} },
+                  secGeneros:{icon:'🎪',title:'Especialidad / Modalidad'}, secRef:{show:false} },
     escritura:  { rolLabel:'Rol', generoLabel:'Formato', fallbackRol:'Escritor/Guionista',
-                  secGeneros:{icon:'✍️',title:'Formato / Especialidad'}, secRef:{show:false},
-                  secPortfolio:{icon:'📄',title:'Portfolio / Publicaciones'} },
+                  secGeneros:{icon:'✍️',title:'Formato / Especialidad'}, secRef:{show:false} },
   }
 
   // Alias históricos del editor/registro, separados por rubro para no mezclar roles.
@@ -1412,11 +1390,6 @@
   }
 
   // ─── UI del rubro: no depende del perfil, se aplica inmediatamente ───
-  function getPortfolioEmptyText(rubro) {
-    const config = RUBROS_PERFIL_CONFIG[rubro] || RUBROS_PERFIL_CONFIG.musica
-    return config.secPortfolio.emptyText || 'Sin videos cargados'
-  }
-
   function inicializarRubroUI(rubro) {
     const config = RUBROS_PERFIL_CONFIG[rubro] || RUBROS_PERFIL_CONFIG.musica
     document.documentElement.style.setProperty('--neon', RUBRO_COLORS[rubro] || '#d4f53c')
@@ -1426,10 +1399,6 @@
     if (sl2) sl2.textContent = config.generoLabel
     const sgEl = document.getElementById('section-title-generos')
     if (sgEl) sgEl.innerHTML = `<span class="icon">${config.secGeneros.icon}</span> ${config.secGeneros.title}`
-    const spEl = document.getElementById('section-title-portfolio')
-    if (spEl) spEl.innerHTML = `<span class="icon">${config.secPortfolio.icon}</span> ${config.secPortfolio.title}`
-    const emptyPortfolio = document.querySelector('#perfil-videos > .video-item-empty:only-child')
-    if (emptyPortfolio) emptyPortfolio.textContent = getPortfolioEmptyText(rubro)
     const srSec = document.getElementById('section-referentes')
     if (srSec) srSec.style.display = config.secRef.show ? '' : 'none'
     // Actualizar el stat-instrumento label también
@@ -1547,7 +1516,7 @@
     const tags = document.getElementById('perfil-tags')
     if (tags) tags.style.display = 'none'
     // Secciones artísticas del cuerpo (géneros, videos, disponibilidad)
-    ;['perfil-generos','perfil-videos','perfil-disponibilidad'].forEach(function(id){
+    ;['perfil-generos','perfil-disponibilidad'].forEach(function(id){
       const el = document.getElementById(id)
       const cont = el && el.closest('.section')
       if (cont) cont.style.display = 'none'
@@ -1568,12 +1537,42 @@
     }
   }
 
+  function renderMuestras(stored) {
+    const list = document.getElementById('perfil-videos');
+    const { split, normalize, label } = window.BuscARTEMuestras;
+    const links = [...new Set(split(stored).map(normalize).filter(Boolean))];
+    const anchor = href => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = label(href);
+      const arrow = document.createElement('span');
+      arrow.className = 'external-mark';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+      a.append(arrow);
+      return a;
+    };
+    list.replaceChildren();
+    if (!links.length) return;
+    list.append(anchor(links[0]));
+    if (links.length > 1) {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = links.length === 2 ? 'Ver otro enlace' : 'Ver otros ' + (links.length - 1) + ' enlaces';
+      details.append(summary, ...links.slice(1).map(anchor));
+      list.append(details);
+    }
+  }
+
   // CARGAR PERFIL REAL DESDE URL
   async function cargarPerfilPublico() {
     const params = new URLSearchParams(window.location.search)
     const id = objetivoPerfilId()
     const request = ++perfilCargaVersion
     perfilObjetivoId = id
+    document.getElementById('perfil-videos').replaceChildren()
     perfilCargado = null
     document.querySelector('.match-big').style.display = 'none'
     document.querySelector('.match-big-label').style.display = 'none'
@@ -1600,6 +1599,7 @@
         return
       }
       perfilCargado = p
+      if (!p.tipo_cuenta || p.tipo_cuenta === 'artista') renderMuestras(p.videos)
       document.getElementById('profile-status').hidden = true
       actualizarAccionesPerfil()
       // Restaurar sólo las secciones que el renderer visitante oculta, por si
@@ -1608,7 +1608,7 @@
       ;['.ai-label', '#perfil-tagline', '#perfil-tags', '#section-referentes'].forEach(selector => {
         const el = document.querySelector(selector); if (el) el.style.display = ''
       })
-      ;['perfil-generos','perfil-videos','perfil-disponibilidad','perfil-bio-text','perfil-redes'].forEach(id => {
+      ;['perfil-generos','perfil-disponibilidad','perfil-bio-text','perfil-redes'].forEach(id => {
         const el = document.getElementById(id)?.closest('.section'); if (el) el.style.display = ''
       })
 
@@ -1686,22 +1686,6 @@
         dispEl.innerHTML = p.disponibilidad
           ? p.disponibilidad.split(',').map(d=>`<span class="disp-chip active">${escapeHtml(d.trim())}</span>`).join('')
           : '—'
-      }
-
-      // Videos
-      const videosEl = document.getElementById('perfil-videos')
-      if (videosEl) videosEl.innerHTML = `<div class="video-item-empty">${escapeHtml(getPortfolioEmptyText(rubro))}</div>`
-      if (videosEl && p.videos) {
-        const links = p.videos.split(',').map(v=>v.trim()).filter(Boolean)
-          .map(v=>({ url: safeUrl(v), raw: v })).filter(x=>x.url)
-        if (links.length) {
-          videosEl.innerHTML = links.map(({url, raw})=>`
-            <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="video-item">
-              <div class="play-btn">▶</div>
-              <div class="video-platform">${/youtube|youtu\.be/i.test(url) ? 'YouTube' : /instagram/i.test(url) ? 'Instagram' : 'Video'}</div>
-              <div class="video-label">${escapeHtml(raw)}</div>
-            </a>`).join('') + '<div class="video-item-empty">+ Espacio disponible</div>'
-        }
       }
 
       // Redes
