@@ -287,6 +287,7 @@
         <div class="page-label">Guardados</div>
         <h1 class="guardados-title">Mis <span>guardados</span></h1>
         <p class="guardados-sub">Perfiles que querés volver a contactar y nombres que guardaste en el generador. Todo en un solo lugar, sin mezclarlo con el tablón público.</p>
+        <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       </div>
       <div class="hero-stats">
         <div class="hero-stat">
@@ -403,20 +404,6 @@
     notice.style.display = 'block';
     clearTimeout(showNotice._t);
     showNotice._t = setTimeout(() => { notice.style.display = 'none'; }, 2600);
-  }
-
-  function initCursor() {
-    const cursor = document.getElementById('cursor');
-    const ring = document.getElementById('cursor-ring');
-    if (!cursor || !ring || window.matchMedia('(max-width: 900px)').matches) return;
-    let mx=0,my=0,rx=0,ry=0;
-    document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
-    (function tick(){
-      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
-      rx = mx; ry = my;
-      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
-      requestAnimationFrame(tick);
-    })();
   }
 
 
@@ -796,7 +783,6 @@
   function mbnLogout() { return window.BuscARTESesion.logout(); }
 
   document.addEventListener('DOMContentLoaded', async function(){
-    initCursor();
     if (!previewMode && !(await requireLogin())) return;
     initNav();
     renderNombres();

@@ -3,6 +3,16 @@
   'use strict';
   const html = document.documentElement;
   if (html.dataset.baDesign !== 'a2') return;
+  // Android only sends the app referrer when entering the TWA. Keep that
+  // signal for subsequent page loads in this tab, including deep links.
+  if (/^android-app:\/\/ar\.com\.buscarte\.app(?:\/|$)/i.test(document.referrer) || navigator.standalone === true) {
+    html.dataset.baAppContext = 'installed';
+    try { sessionStorage.setItem('ba_installed_context', '1'); } catch (_) {}
+  } else {
+    try {
+      if (sessionStorage.getItem('ba_installed_context') === '1') html.dataset.baAppContext = 'installed';
+    } catch (_) {}
+  }
   const $ = selector => document.querySelector(selector);
   const names = {musica:'Música',actuacion:'Actuación & escena',audiovisual:'Audiovisual & fotografía',modelaje:'Modelaje',diseno:'Diseño & artes visuales',tatuaje:'Tatuaje & arte corporal',danza:'Danza',maquillaje:'Maquillaje, vestuario & FX',circo:'Circo & artes escénicas',escritura:'Escritura & guión'};
   const store = (name, key, value) => { try { const storage=window[name];if(value === undefined)return storage.getItem(key); storage.setItem(key,value); } catch (_) {} };
@@ -19,7 +29,7 @@
     while(hero.firstChild)copy.append(hero.firstChild);
     const grid = document.createElement('div'); grid.className = 'ba-hero-grid'; grid.append(copy); hero.append(grid);
     const frame = document.createElement('div'); frame.className = 'a2-art-frame';
-    frame.innerHTML = '<div class="a2-art-canvas" aria-hidden="true"><img src="/assets/art/paint-splash-a2-960.webp" srcset="/assets/art/paint-splash-a2-576.webp 576w, /assets/art/paint-splash-a2-960.webp 960w" sizes="(max-width:600px) 320px, (max-width:900px) 420px, 540px" width="960" height="960" alt="" decoding="async" fetchpriority="high"><span class="a2-color-echo a2-echo-cyan"></span><span class="a2-color-echo a2-echo-violet"></span></div>';
+    frame.innerHTML = '<div class="a2-art-canvas" aria-hidden="true"><img src="/assets/art/paint-splash-a2-960.webp" srcset="/assets/art/paint-splash-a2-320.webp 320w, /assets/art/paint-splash-a2-576.webp 576w, /assets/art/paint-splash-a2-960.webp 960w" sizes="(max-width:600px) 320px, (max-width:900px) 420px, 540px" width="960" height="960" alt="" decoding="async" fetchpriority="high"><span class="a2-color-echo a2-echo-cyan"></span><span class="a2-color-echo a2-echo-violet"></span></div>';
     grid.append(frame);
     html.dataset.a2Motion = 'paused';
     const explore = $('#explorar');

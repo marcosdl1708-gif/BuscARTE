@@ -1,5 +1,27 @@
 /* BuscARTE A2: presentación compartida, sin cambiar permisos ni contratos. */
 
+.ba-play-link {
+  display:inline-flex; align-items:center; justify-self:start; align-self:flex-start;
+  gap:.5rem; min-height:44px; max-width:100%; box-sizing:border-box;
+  color:#f1eee6; font:600 .82rem/1.35 var(--font-body,sans-serif);
+  text-decoration:none; text-transform:none; letter-spacing:normal;
+}
+.ba-play-link::before {
+  content:""; flex:none; width:10px; height:16px; box-sizing:border-box;
+  border:1.5px solid currentColor; border-radius:3px;
+  background:linear-gradient(currentColor,currentColor) center bottom 2px / 3px 1px no-repeat;
+}
+.ba-play-link span {
+  color:#d4f53c; text-decoration:underline; text-underline-offset:.2em;
+}
+.ba-play-link:hover span, .ba-play-link:focus-visible span { color:#fff; }
+.ba-play-link b { font-weight:inherit; }
+.ba-play-detail { box-sizing:border-box; max-width:1100px; margin:0 auto; padding:0 clamp(1rem,3vw,2rem); }
+html[data-ba-app-context] :is(.ba-play-link,.ba-play-detail) { display:none; }
+@media (display-mode:standalone), (display-mode:minimal-ui), (display-mode:window-controls-overlay) {
+  .ba-play-link, .ba-play-detail { display:none; }
+}
+
 html[data-ba-design="a2"] {
   --ba-ink:#0b0d0b; --ba-paper:#f1eee6; --ba-lime:#d4f53c;
   --ba-muted:#a6aba0; --ba-line:#33382e; --ba-surface:#141813;

@@ -431,6 +431,7 @@
       <div>
         <div class="manager-hero-title">Controlá qué aparece en el tablón.</div>
         <div class="manager-hero-copy"><strong>Activos</strong> se ven públicamente. <strong>Pausados</strong> quedan guardados para reactivar. <strong>Eliminar</strong> saca el anuncio del tablón sin romper mensajes ni respuestas asociadas.</div>
+        <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       </div>
       <div class="status-legend">
         <span class="legend-pill">🟢 <strong>Activo</strong></span>
@@ -474,24 +475,6 @@
   const AUTH_RUNTIME = authRuntimeEnabled();
 
   // La gestión propia espera la identidad verificada en inicializarMisAnuncios.
-
-  // CURSOR
-  window.addEventListener('DOMContentLoaded', function() {
-    const cursor = document.getElementById('cursor');
-    const ring = document.getElementById('cursor-ring');
-    if (!cursor || !ring) return;
-    let mx = 0, my = 0, rx = 0, ry = 0;
-    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-    (function tick(){
-      cursor.style.left = mx + 'px';
-      cursor.style.top = my + 'px';
-      rx = mx;
-      ry = my;
-      ring.style.left = rx + 'px';
-      ring.style.top = ry + 'px';
-      requestAnimationFrame(tick);
-    })();
-  });
 
   // ═══ SUPABASE ═══
   const SUPABASE_URL = 'https://xiaanchoanxmampegoay.supabase.co';

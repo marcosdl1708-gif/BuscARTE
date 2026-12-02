@@ -1,6 +1,6 @@
 // ⚠️ IMPORTANTE: subí este número en CADA deploy (v3 → v4 → v5...).
 // Si no lo cambiás, el navegador puede seguir sirviendo los archivos viejos cacheados.
-const CACHE_VERSION = 'buscarte-v36-2026-11-04-lectura-hasta-mensaje';
+const CACHE_VERSION = 'buscarte-v37-2026-12-02-google-play';
 const OFFLINE_URL = '/index.html';
 
 const SHELL = [

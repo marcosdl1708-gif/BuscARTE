@@ -163,6 +163,7 @@
           <div class="hero-kicker">Normas de la comunidad</div>
           <h1>Seguridad <span>infantil</span></h1>
           <p class="hero-desc">Estándares de buscARTE para prevenir, denunciar y responder ante el abuso y la explotación sexual infantil en nuestra web y aplicación.</p>
+          <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
           <div class="meta-row">
             <span class="meta-chip neon">Última actualización: 29 de agosto de 2026</span>
             <span class="meta-chip">Aplicación: buscARTE</span>
@@ -276,25 +277,6 @@
     </div>
   </footer>
 
-  <script>
-    window.addEventListener('DOMContentLoaded', function() {
-      const cursor = document.getElementById('cursor');
-      const ring = document.getElementById('cursor-ring');
-      if (!cursor || !ring) return;
-      let mx = 0, my = 0;
-      document.addEventListener('mousemove', function(event) {
-        mx = event.clientX;
-        my = event.clientY;
-      });
-      (function tick() {
-        cursor.style.left = mx + 'px';
-        cursor.style.top = my + 'px';
-        ring.style.left = mx + 'px';
-        ring.style.top = my + 'px';
-        requestAnimationFrame(tick);
-      })();
-    });
-  </script>
 <script src="/assets/js/escena.js"></script>
 <script src="/assets/js/escena-fondos.js"></script>
 <script src="/assets/js/cursor.js"></script>

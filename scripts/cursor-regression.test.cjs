@@ -121,11 +121,36 @@ async function noHiddenPointer(page){
 }
 test('all nineteen pages share the browser cursor with fallback keywords; no custom rendering engine',()=>{
   assert.equal(pages.length,19);
+  for (const file of pages) {
+    const html = sources.get(file).toString();
+    assert.doesNotMatch(html, /getElementById\(['"]cursor(?:-ring)?['"]\)/, file + ' still drives a legacy pointer overlay');
+  }
   for(const file of pages){const html=sources.get(file).toString();assert.equal((html.match(/href="\/assets\/css\/cursor\.css"/g)||[]).length,1,file);assert.equal((html.match(/src="\/assets\/js\/cursor\.js"/g)||[]).length,1,file);assert.ok(html.indexOf('/assets/css/cursor.css')>html.indexOf('/assets/css/escena.css'),file);}
   const js=sources.get('assets/js/cursor.js').toString(),css=sources.get('assets/css/cursor.css').toString();
   assert.doesNotMatch(js,/fetch\(|localStorage|sessionStorage|requestAnimationFrame|setInterval|data-ba-cursor-active|\.netlify|supabase/i);
   assert.doesNotMatch(css,/cursor\s*:\s*none/i);assert.match(css,/16 16,auto/);assert.match(css,/16 16,pointer/);assert.match(js,/ba-cursor-native-fallback/);
 });
+for (const width of [390, 1440]) {
+  test('hidden cursor stays idle at ' + width + ' pixels', async t => {
+    const {page} = await setup(t, {file:'index.html', width, mode:'guest'});
+    const sample = await page.evaluate(async () => {
+      const schedule = window.requestAnimationFrame.bind(window);
+      let cursorFrames = 0;
+      window.requestAnimationFrame = callback => {
+        if (/\b(?:cursor|ring)\.style\./.test(callback.toString())) cursorFrames++;
+        return schedule(callback);
+      };
+      const start = performance.now();
+      try {
+        for (let frame = 0; frame < 12; frame++) await new Promise(schedule);
+        return {cursorFrames, elapsedMs: Math.round(performance.now() - start)};
+      } finally {
+        window.requestAnimationFrame = schedule;
+      }
+    });
+    assert.equal(sample.cursorFrames, 0, JSON.stringify(sample));
+  });
+}
 for(const file of ['buscARTE_busqueda.html','buscARTE_anuncios.html','buscARTE_mensajes.html'])test('continuous account/menu movement, clicks and scrolling never changes to a native arrow: '+file,async t=>{
   const f=await setup(t,{file});const first=await circle(f.page,'#nav-avatar-btn');const svg=await validateSvg(f.page,first);f.result.checks.push({svg});assert.deepEqual({...svg,stroke:undefined},{loaded:true,width:32,height:32,parserErrors:0,circles:3,unsafe:false,stroke:undefined});
   await f.page.evaluate(()=>{window.__cursorSequence=[];const sample=event=>{const el=document.elementFromPoint(event.clientX||window.__mouseX||0,event.clientY||window.__mouseY||0);if(event.type==='pointermove'){window.__mouseX=event.clientX;window.__mouseY=event.clientY;}window.__cursorSequence.push({phase:event.type,cursor:el&&getComputedStyle(el).cursor});};for(const name of ['pointermove','pointerdown','pointerup','click'])document.addEventListener(name,sample,{passive:true});});

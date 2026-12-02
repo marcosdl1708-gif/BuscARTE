@@ -852,6 +852,7 @@
         Generando resumen...
       </div>
 
+      <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       <div class="profile-tags" id="perfil-tags">
         
         
@@ -1136,14 +1137,6 @@
   // PROTECCIÓN: solo verificamos login para acciones, no para ver el perfil
   // Los visitantes pueden ver perfiles sin registrarse (ver plan de arquitectura)
   // Las acciones (contactar, guardar) verifican login en sus propias funciones
-  window.addEventListener('DOMContentLoaded', function() {
-    const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
-    if (!cursor || !ring) return;
-    let mx=0,my=0,rx=0,ry=0;
-    document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
-    (function tick(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx = mx;ry = my;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(tick);})();
-  });
-
   let saved = false;
   // GUARDAR / DESGUARDAR PERFIL
   let yaGuardado = false

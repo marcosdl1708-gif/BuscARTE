@@ -661,6 +661,7 @@
         <div>
           <h1 class="intro-title" id="intro-title">Encontrá <span id="intro-rubro-span">artistas</span><br>y movete por la escena.</h1>
           <p class="intro-copy" id="intro-copy">Buscá perfiles por rubro, zona y especialidad. Y si no aparece lo que necesitás, también podés ir directo a <strong>anuncios o publicar gratis</strong>.</p>
+          <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
         </div>
         <a class="intro-cta" href="buscARTE_anuncios.html">Ver anuncios →</a>
       </div>
@@ -704,24 +705,6 @@
 
 <script>
   // Página pública — sin protección de login
-  // CURSOR - esperar DOM
-  window.addEventListener('DOMContentLoaded', function() {
-    const cursor = document.getElementById('cursor');
-    const ring = document.getElementById('cursor-ring');
-    if (!cursor || !ring) return;
-    let mx = 0, my = 0, rx = 0, ry = 0;
-    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-    (function tick() {
-      cursor.style.left = mx + 'px';
-      cursor.style.top = my + 'px';
-      rx = mx;
-      ry = my;
-      ring.style.left = rx + 'px';
-      ring.style.top = ry + 'px';
-      requestAnimationFrame(tick);
-    })();
-  });
-
   // SUPABASE
   const SUPABASE_URL = 'https://xiaanchoanxmampegoay.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYWFuY2hvYW54bWFtcGVnb2F5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2OTAyMjUsImV4cCI6MjA5NDI2NjIyNX0.teLv3hRbkqZcKq3sLWKIz5yplDAJscxv-DYD1-U9u68';

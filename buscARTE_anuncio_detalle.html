@@ -53,7 +53,8 @@
   .btn-ghost:hover { border-color:var(--blanco); }
   .btn-neon { background:var(--neon);border:none;color:var(--negro);padding:.48rem 1rem;font-family:var(--font-body);font-weight:500;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;cursor:none;transition:opacity .2s;text-decoration:none;display:inline-block; }
   .btn-neon:hover { opacity:.85; }
-  .top-spacer { height:60px; }
+  /* Reserve the fixed header's 44px controls, vertical padding and border. */
+  .top-spacer { height:calc(45px + 2rem); }
 
   /* PREVIEW SWITCHER — solo para demo */
   .demo-bar { background:rgba(212,245,60,.06);border-bottom:1px solid rgba(212,245,60,.15);padding:.6rem 2.5rem;display:flex;align-items:center;gap:1rem; }
@@ -64,11 +65,11 @@
   .demo-tab.active { background:var(--neon);color:var(--negro);border-color:var(--neon); }
 
   /* PÁGINA */
-  .page-wrap { max-width:1100px;margin:0 auto;padding:2.5rem 2rem; }
+  .page-wrap { max-width:1100px;margin:0 auto;padding:2.5rem 2rem;overflow-wrap:anywhere; }
 
   /* BREADCRUMB */
   .breadcrumb { display:flex;align-items:center;gap:.5rem;margin-bottom:1.8rem;font-size:.72rem;color:var(--gris2); }
-  .breadcrumb a { color:var(--gris);text-decoration:none;transition:color .2s; }
+  .breadcrumb a { color:var(--gris);text-decoration:none;transition:color .2s;overflow-wrap:normal; }
   .breadcrumb a:hover { color:var(--blanco); }
   .breadcrumb span { color:var(--gris3); }
 
@@ -266,7 +267,7 @@
   }
 
   @media (max-width:900px) {
-    .top-spacer { height:56px !important; }
+    .top-spacer { height:calc(45px + 1.2rem) !important; }
     .page-wrap { padding:1.5rem 1.25rem !important; }
     .detail-layout { grid-template-columns:1fr !important; gap:1.5rem !important; }
     .detail-sidebar { position:static !important; top:auto !important; }
@@ -414,6 +415,9 @@
   .ficha-row:first-child .ficha-key { color:var(--neon); }
   @media (max-width:900px) {
     .page-wrap { padding:1.25rem 1rem 5.4rem !important; }
+    nav { gap:.5rem; }
+    .nav-back { min-height:44px; }
+    .nav-guest .btn-neon { display:inline-flex;align-items:center;justify-content:center; }
     .detail-hero-card { padding:1.15rem;margin-bottom:1.1rem; }
     .detail-hero-top { flex-direction:column;gap:.8rem; }
     .hero-actions { width:100%; }
@@ -487,6 +491,7 @@
   </div>
 </div>
 
+<div class="ba-play-detail"><a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a></div>
 <div class="page-wrap" id="page-wrap">
 <div id="loading-state" style="padding:5rem;text-align:center;color:var(--gris);font-size:.88rem">Cargando anuncio...</div>
 <div id="static-content" style="display:none">
@@ -947,15 +952,6 @@
 <script>
   // Página pública — el detalle de anuncio se puede navegar sin login.
   // Para responder o contactar sí se pide cuenta.
-
-  // CURSOR
-  window.addEventListener('DOMContentLoaded', function() {
-    const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
-    if (!cursor || !ring) return;
-    let mx=0,my=0,rx=0,ry=0;
-    document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
-    (function tick(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx = mx;ry = my;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(tick);})();
-  });
 
   // SUPABASE
   const SUPABASE_URL = 'https://xiaanchoanxmampegoay.supabase.co'

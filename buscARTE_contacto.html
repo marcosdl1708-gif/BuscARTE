@@ -104,6 +104,7 @@
     <div class="kicker">Contacto</div>
     <h1>HABLEMOS<span>.</span></h1>
     <p class="sub">Reportes de seguridad infantil, bugs, ideas, feedback de artistas, eventos, compra/venta o propuestas para hacer crecer la comunidad. Todo suma.</p>
+    <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     <div class="quick-links">
       <a class="quick-link" href="mailto:BuscARTE.webmail@gmail.com">
         <span class="ql-icon">✉️</span><span><span class="ql-title">Mail directo</span><span class="ql-desc">BuscARTE.webmail@gmail.com</span></span>
@@ -141,13 +142,6 @@
 <footer><a href="index.html">buscARTE</a> · <a href="buscARTE_terminos.html">Términos</a> · <a href="buscARTE_privacidad.html">Privacidad</a> · <a href="buscARTE_seguridad_infantil.html">Seguridad infantil</a></footer>
 <script>
   window.addEventListener('DOMContentLoaded', function() {
-    const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
-    if (cursor && ring) {
-      let mx=0,my=0,rx=0,ry=0;
-      document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
-      (function tick(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx = mx;ry = my;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(tick);})();
-    }
-
     const params = new URLSearchParams(window.location.search);
     const asuntoParam = params.get('asunto');
     const mensajeParam = params.get('mensaje');

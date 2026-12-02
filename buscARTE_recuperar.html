@@ -123,6 +123,7 @@
         <p style="color:var(--gris);line-height:1.7;font-size:.9rem">Si ese email está registrado, vas a recibir un link para crear una nueva contraseña.</p>
       </div>
 
+      <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       <div class="volver">
         <a href="buscARTE_login.html">← Volver al login</a>
         <a href="buscARTE_registro.html">Crear cuenta gratis</a>
@@ -133,12 +134,6 @@
 
 <script>
   window.addEventListener('DOMContentLoaded', function() {
-    const cursor=document.getElementById('cursor'), ring=document.getElementById('cursor-ring');
-    if (cursor && ring && window.matchMedia('(pointer:fine)').matches) {
-      let mx=0,my=0,rx=0,ry=0;
-      document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
-      (function tick(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx = mx;ry = my;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(tick);})();
-    }
     const params = new URLSearchParams(window.location.search);
     const email = params.get('email');
     const input = document.getElementById('email-input');

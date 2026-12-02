@@ -388,6 +388,7 @@ footer { border-top:1px solid #1c1c1c;padding:2.5rem 3rem;display:flex;justify-c
   <div class="hero-bg-text">ARTE</div>
 
   <div class="hero-content">
+    <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     <p class="home-guest-kicker" data-home-guest>La comunidad artística, cerca tuyo</p>
 
     <h1 class="home-guest-title" data-home-guest>
@@ -727,19 +728,6 @@ footer { border-top:1px solid #1c1c1c;padding:2.5rem 3rem;display:flex;justify-c
 <script src="/assets/js/buscarte-auth.js"></script>
 <script src="/assets/js/buscarte-api.js"></script>
 <script>
-  // CURSOR
-  const cursor = document.getElementById('cursor');
-  const ring = document.getElementById('cursor-ring');
-  let mx = 0, my = 0, rx = 0, ry = 0;
-  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-  function animateCursor() {
-    cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
-    rx = mx; ry = my;
-    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
-    requestAnimationFrame(animateCursor);
-  }
-  animateCursor();
-
   // SCROLL REVEAL
   const reveals = document.querySelectorAll('.reveal');
   const observer = new IntersectionObserver((entries) => {

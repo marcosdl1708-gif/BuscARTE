@@ -356,6 +356,7 @@
         <button type="button" class="btn-next" onclick="avanzarDesdeTipo()">Siguiente →</button>
       </div>
       <p class="login-link">¿Ya tenés cuenta? <a href="buscARTE_login.html">Ingresá acá</a></p>
+      <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     </div>
 
     <!-- ─── STEP CUENTA: Datos básicos (igual para todos) ─── -->
@@ -1916,20 +1917,6 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// ═══════════════════════════════════════
-// CURSOR
-// ═══════════════════════════════════════
-const cursor = document.getElementById('cursor');
-const ring = document.getElementById('cursor-ring');
-let mx=0,my=0,rx=0,ry=0;
-document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
-function animateCursor() {
-  cursor.style.left=mx+'px'; cursor.style.top=my+'px';
-  rx = mx; ry = my;
-  ring.style.left=rx+'px'; ring.style.top=ry+'px';
-  requestAnimationFrame(animateCursor);
-}
-animateCursor();
 </script>
 <script>
 if ('serviceWorker' in navigator) {

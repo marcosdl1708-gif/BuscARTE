@@ -146,18 +146,11 @@
         <a class="btn" href="buscARTE_recuperar.html">Pedir otro link →</a>
         <div class="links"><a href="buscARTE_login.html">Volver al login</a></div>
       </div>
+      <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     </div>
   </section>
 </main>
 <script>
-  window.addEventListener('DOMContentLoaded', function() {
-    const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
-    if (!cursor || !ring) return;
-    let mx=0,my=0,rx=0,ry=0;
-    document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
-    (function tick(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx = mx;ry = my;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(tick);})();
-  });
-
   const token = new URLSearchParams(window.location.search).get('token') || '';
 
   function setState(id) {

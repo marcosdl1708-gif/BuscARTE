@@ -1,4 +1,4 @@
-/* Focused regressions for the two reproduced mobile defects. Application data
+/* Focused regressions for mobile controls and layout. Application data
  * is synthetic, all unexpected traffic fails closed, screenshots stay private. */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -84,6 +84,41 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
 }
 const menuPages = ['buscARTE_busqueda.html', 'buscARTE_anuncios.html', 'buscARTE_anuncio_detalle.html?id=9104',
   'buscARTE_perfil.html', 'buscARTE_perfil_publico.html?id=9002', 'buscARTE_mensajes.html', 'buscARTE_guardados.html', 'buscARTE_mis_anuncios.html'];
+for (const width of [320, 390, 1024]) {
+  test(`Anuncio a ${width}px: el título y el enlace largo se leen sin desbordar los controles`, async t => {
+    const announcement = {
+      id: 9104, user_id: other.id, tipo: 'busco', estado: 'activo', oculto: false,
+      titulo: 'FestivalIndependienteDeArtistasDeBuenosAires',
+      descripcion: 'Más información en https://example.invalid/eventos/' + 'festivaldeartesescenicas'.repeat(5),
+      created_at: '2026-11-26T12:00:00Z'
+    };
+    const f = await setupFixture({ browser, sources, width, route: 'buscARTE_anuncio_detalle.html?id=9104',
+      profiles: [other], api: ({ call }) => {
+        if (call.path === '/rest/v1/anuncios' && call.method === 'GET') return { body: [announcement] };
+        if (call.path === '/rest/v1/anuncios' && call.method === 'PATCH') {
+          assert.equal(call.query, '?id=eq.9104');
+          assert.deepEqual(call.body, { vistas: 1 });
+          return { body: null };
+        }
+      } });
+    t.after(f.close);
+    await f.page.locator('.hero-title').waitFor();
+    assert.equal(await f.page.locator('.detail-desc').innerText(), announcement.descripcion);
+    if (width <= 900) {
+      const back = await f.page.locator('nav .nav-back').boundingBox();
+      const logo = await f.page.locator('nav .nav-logo').boundingBox();
+      assert.ok(back.height >= 44 && back.x > logo.x + logo.width, 'Volver al tablón tiene espacio propio para tocarlo');
+    }
+    for (const selector of ['.breadcrumb', '.hero-title', '.detail-desc p', '.detail-sidebar', '#contact-card .btn-send']) {
+      const fits = await f.page.locator(selector).evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left >= 0 && box.right <= document.documentElement.clientWidth + 1
+          && el.scrollWidth <= el.clientWidth + 1;
+      });
+      assert.ok(fits, `${selector} debe caber sin recortar texto ni controles`);
+    }
+  });
+}
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) for (const route of menuPages) {
   test(`${width}x${height}: Mi cuenta remains reachable in ${route}`, async t => {
     const f = await setup(t, route, width, height);
