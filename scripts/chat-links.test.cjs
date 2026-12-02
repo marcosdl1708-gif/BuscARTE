@@ -115,15 +115,17 @@ const originalMessages = [
   { id: 92, de_user_id: 2, para_user_id: 1, contenido: 'Recibido. Mi proyecto: www.example.test/portfolio?obra=1&edicion=2#fotos', created_at: '2026-10-18T15:01:00Z' },
   { id: 93, de_user_id: 2, para_user_id: 1, contenido: 'Un enlace largo para probar el ajuste:\n' + longLink, created_at: '2026-10-18T15:02:00Z' },
   { id: 94, de_user_id: 2, para_user_id: 1, contenido: '<img src=x onerror="window.__xss=1">\njavascript:alert(1)\ndata:text/html,<svg onload=alert(1)>', created_at: '2026-10-18T15:03:00Z' },
-];
+].map(message => ({ ...message, leido: true })); // This read-only scenario reopens messages already seen.
 async function chat(t, width) {
   const messages = structuredClone(originalMessages);
   const fixture = await setupFixture({ browser, sources, route: 'buscARTE_mensajes.html?conv=10', width,
     height: width === 1440 ? 900 : 844, user: me, profiles: people,
-    api: async ({ call }) => {
+    api: async ({ call, url }) => {
       if (call.method === 'GET' && call.path === '/rest/v1/conversaciones') return { body: [{ id: 10, user1_id: 1, user2_id: 2,
         ultimo_mensaje: tester, updated_at: '2026-10-18T15:03:00Z' }] };
-      if (call.method === 'GET' && call.path === '/rest/v1/mensajes') return { body: messages };
+      if (call.method === 'GET' && call.path === '/rest/v1/mensajes') {
+        return { body: url.searchParams.has('leido') ? [] : messages };
+      }
       // Sending is explicitly not exercised by this rendering-only regression.
     } });
   const { page, state } = fixture;

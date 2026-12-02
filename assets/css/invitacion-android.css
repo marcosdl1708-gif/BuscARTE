@@ -1,0 +1,39 @@
+html.ba-invite-open { overflow:hidden; }
+html[data-ba-platform="ios"] :is(.ba-play-link,.ba-play-detail) { display:none; }
+/* The optional advertising choice remains available after the app invitation. */
+html.ba-invite-open #ba-meta-consent { visibility:hidden; }
+
+#ba-android-invite {
+  box-sizing:border-box; position:fixed; inset:auto 0 0; margin:0 auto;
+  width:min(100%, 29rem); max-width:100%; max-height:95vh; max-height:95dvh;
+  overflow:auto; overscroll-behavior:contain; padding:1.5rem;
+  padding-bottom:max(1.5rem, env(safe-area-inset-bottom));
+  color:#f1eee6; background:#141813; border:1px solid #41463b;
+  border-top:3px solid #d4f53c; border-radius:1.25rem 1.25rem 0 0;
+  box-shadow:0 -1rem 4rem rgb(0 0 0 / 35%); text-align:left;
+  font-family:var(--font-body,Arial,sans-serif); color-scheme:dark;
+}
+#ba-android-invite::backdrop { background:rgb(6 8 5 / 75%); }
+#ba-android-invite .ba-invite-icon { display:block; width:3.25rem; height:3.25rem; margin:0 0 1rem; border-radius:.65rem; }
+#ba-android-invite h2 {
+  max-width:18ch; margin:0; color:inherit; font:normal clamp(1.6rem,6.4vw,2.15rem)/1.08 var(--font-display,'Arial Black',sans-serif);
+  letter-spacing:-.045em; text-transform:none; outline:none;
+}
+#ba-android-invite p { margin:.8rem 0 1.25rem; color:#c1c6ba; font-size:1rem; line-height:1.45; }
+#ba-android-invite .ba-invite-actions { display:grid; gap:.55rem; }
+#ba-android-invite .ba-invite-actions > * {
+  box-sizing:border-box; display:flex; justify-content:center; align-items:center; gap:.45rem;
+  margin:0; min-height:48px; padding:.65rem 1rem; border:1px solid #606854; border-radius:.45rem;
+  color:#f1eee6; background:transparent; text-decoration:none;
+  font:700 1rem/1.3 var(--font-body,Arial,sans-serif); text-transform:none; letter-spacing:normal; cursor:pointer;
+}
+#ba-android-invite .ba-invite-actions a { color:#11140c; background:#d4f53c; border-color:#d4f53c; }
+#ba-android-invite .ba-invite-actions :focus-visible { outline:3px solid white; outline-offset:2px; }
+@media (min-width:600px), (max-height:420px) {
+  #ba-android-invite { inset:0; margin:auto; height:fit-content; width:min(29rem,calc(100% - 1.5rem)); border-radius:1rem; }
+}
+@media (max-height:420px) {
+  #ba-android-invite { padding:1rem; }
+  #ba-android-invite .ba-invite-icon { display:none; }
+  #ba-android-invite .ba-invite-actions { grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); }
+}

@@ -153,6 +153,7 @@ async function setup(t, { logged = false, width = 390, firstPostError = false, c
     if (message.type() !== 'error') return;
     const text = message.text();
     const location = message.location().url;
+    if (!logged && location === candidate.origin + '/.netlify/functions/sesion' && /status of 401\b/.test(text)) return;
     const expectedMockFailure = firstPostError && result.posts.length > 0 && (
       text.startsWith('Error publicando anuncio: 400') ||
       (location.includes('/rest/v1/anuncios') && text.includes('status of 400'))
@@ -210,6 +211,17 @@ async function setup(t, { logged = false, width = 390, firstPostError = false, c
     }
 
     // Explicit synthetic services; no response here is fetched from a provider.
+    if (!logged && url.origin === candidate.origin && request.method() === 'GET') {
+      if (url.pathname === '/.netlify/functions/sesion' && !url.search) {
+        result.mocked.push(tag);
+        return route.fulfill({status:401, json:{code:'SESSION_REQUIRED'}});
+      }
+      const publicCounts = ['/rest/v1/perfiles?select=id', '/rest/v1/perfiles?select=id&tipo_cuenta=eq.artista', '/rest/v1/anuncios?estado=eq.activo&select=id'];
+      if (url.pathname === '/.netlify/functions/datos' && publicCounts.includes(url.searchParams.get('path'))) {
+        result.mocked.push(tag);
+        return route.fulfill({json:[], headers:{'Content-Range':'*/0'}});
+      }
+    }
     if (url.hostname === 'fonts.googleapis.com' && request.method() === 'GET') {
       result.mocked.push(tag);
       return route.fulfill({ contentType: 'text/css', body: '' });
@@ -594,8 +606,13 @@ test('deployed clearer Home keeps guest exploration, honest examples and lower s
     assert.equal(await f.page.locator('body.home-clarity').count(), 1);
     assert.equal(await f.page.locator('nav a[data-home-recover]').isVisible(), false, 'Guest must not receive the recovery-only login link');
     assert.equal(await f.page.locator('#hero-invitado a').count(), 3);
-    assert.match(await f.page.locator('.home-examples').innerText(), /ilustrativ[oa]s?/i);
-    assert.doesNotMatch(await f.page.locator('.home-examples').innerText(), /\d+%\s*afinidad|Miles de músicos/i);
+    assert.equal(await f.page.locator('#comunidad .ba-play-link').getAttribute('href'), 'https://play.google.com/store/apps/details?id=ar.com.buscarte.app');
+    if (home === 'buscARTE_index.html') {
+      assert.match(await f.page.locator('.home-examples').innerText(), /ilustrativ[oa]s?/i);
+      assert.doesNotMatch(await f.page.locator('.home-examples').innerText(), /\d+%\s*afinidad|Miles de músicos/i);
+    } else {
+      assert.equal(await f.page.locator('.home-examples').count(), 0);
+    }
     const anchor = f.page.locator('#explorar');
     assert.equal(await anchor.evaluate((el, expected) => el.classList.contains(expected), home === 'index.html' ? 'rubros-section' : 'profiles-section'), true);
     const primary = await f.page.locator('#hero-invitado .btn-neon').getAttribute('href');

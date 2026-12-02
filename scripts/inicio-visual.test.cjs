@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require(process.env.BUSCARTE_PLAYWRIGHT_MODULE || 'playwright');
+const { setupFixture } = require('./mobile-ux-fixture.cjs');
 
 const root = path.resolve(__dirname, '..');
 const pages = ['index.html', 'buscARTE_index.html'];
@@ -141,9 +142,15 @@ if (baselineMode) {
       assert.ok(contracts.current.exploreClasses.includes(expectedClass));
     });
 
-    test(`${file}: sample profiles are explicitly examples, not real affinity matches`, async t => {
-      const page = await setup(t, file);
+    test(`${file}: the app download and any illustrative profiles are clearly identified`, async t => {
+      const { page, close } = await setupFixture({browser, route:file, width:390});
+      t.after(close);
       const examples = page.locator('.home-examples');
+      assert.equal(await page.locator('#comunidad .ba-play-link').getAttribute('href'), 'https://play.google.com/store/apps/details?id=ar.com.buscarte.app');
+      if (file === 'index.html') {
+        assert.equal(await examples.count(), 0);
+        return;
+      }
       assert.equal(await examples.count(), 1);
       await examples.scrollIntoViewIfNeeded();
       assert.match(await examples.innerText(), /ejemplo/i);

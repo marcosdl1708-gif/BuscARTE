@@ -21,6 +21,28 @@ test('every published HTML has a direct store link even before JavaScript runs',
   }
 });
 
+test('both home pages move the store link below the hero and show the QR on desktop', async t => {
+  for (const route of ['index.html', 'buscARTE_index.html']) {
+    const view = await setupFixture({browser, sources, route, width:1280, height:840,
+      init:() => localStorage.setItem('buscarte_meta_consent_v2_2026-10-15','denied')});
+    t.after(view.close);
+    const panel = view.page.locator('#comunidad.ba-app-download');
+    assert.equal(await panel.getByRole('heading', {name:'BuscARTE en Android.'}).count(),1);
+    assert.equal(await view.page.locator('.hero-content .ba-play-link').count(),0);
+    assert.equal(await panel.getByRole('link',{name:'Ir a Google Play'}).getAttribute('href'), storeUrl);
+    await panel.scrollIntoViewIfNeeded();
+    for (const image of await panel.locator('img').all()) {
+      await image.evaluate(img => img.decode());
+      assert.equal(await image.isVisible(),true);
+    }
+    assert.equal(await panel.locator('.ba-download-qr').isVisible(),true);
+    await view.page.setViewportSize({width:320,height:640});
+    assert.equal(await panel.locator('.ba-download-qr').isVisible(),false);
+    const box = await panel.getByRole('link').boundingBox();
+    assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= 320);
+  }
+});
+
 test('a shared Android link opens Google Play and keeps the original page available', async t => {
   const view = await setupFixture({ browser, sources, route:'buscARTE_contacto.html', width:320,
     init: () => Object.defineProperty(document, 'referrer', { value:'android-app://com.whatsapp/' }) });

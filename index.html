@@ -338,6 +338,8 @@ footer { border-top:1px solid #1c1c1c;padding:2.5rem 3rem;display:flex;justify-c
 </script>
 <link rel="stylesheet" href="/assets/css/inicio-sesion.css">
 <script src="/assets/js/inicio-sesion.js"></script>
+<link rel="stylesheet" href="/assets/css/invitacion-android.css">
+<script src="/assets/js/invitacion-android.js" defer></script>
 <script src="/assets/js/meta-pixel.js?v=1" defer></script>
 <style>html:not([data-music-tools="true"]) a[href*="buscarte_generador" i] { display: none !important; }</style>
 <script src="/assets/js/menu-cuenta.js"></script>
@@ -388,7 +390,6 @@ footer { border-top:1px solid #1c1c1c;padding:2.5rem 3rem;display:flex;justify-c
   <div class="hero-bg-text">ARTE</div>
 
   <div class="hero-content">
-    <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     <p class="home-guest-kicker" data-home-guest>La comunidad artística, cerca tuyo</p>
 
     <h1 class="home-guest-title" data-home-guest>
@@ -599,76 +600,19 @@ footer { border-top:1px solid #1c1c1c;padding:2.5rem 3rem;display:flex;justify-c
   </div>
 </section>
 
-<!-- PERFILES: 3 rubros distintos -->
-<section class="profiles-section home-examples" id="comunidad">
-  <div class="section-header reveal">
-    <div>
-      <div class="section-label">Perfiles de ejemplo</div>
-      <h2 class="section-title">Un espacio para tu trabajo</h2>
-    </div>
-    <p class="section-sub">Estas tarjetas son ilustrativas, no usuarios reales. Así podés mostrar tu trabajo, tus estilos y lo que buscás.</p>
+<section class="ba-app-download" id="comunidad" aria-labelledby="titulo-app-android">
+  <div class="ba-download-copy">
+    <h2 id="titulo-app-android">BuscARTE en <em>Android.</em></h2>
+    <p>Encontrá artistas, guardá perfiles y seguí tus conversaciones desde el celular.</p>
+    <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">Ir a Google Play <span aria-hidden="true">↗</span></a>
+    <figure class="ba-download-qr">
+      <img src="/assets/art/buscarte-play-qr.png" alt="" width="135" height="135" loading="lazy" decoding="async">
+      <figcaption>Escaneá el QR con tu Android para descargar la app.</figcaption>
+    </figure>
   </div>
-
-  <div class="profiles-grid reveal">
-    <!-- Músico — neon -->
-    <div class="profile-card" style="border-top-color:#d4f53c">
-      <div class="profile-top">
-        <div class="avatar" style="background:#0d2010;color:#d4f53c">LM</div>
-        <div>
-          <div class="profile-name">Lucía Moreno</div>
-          <div class="profile-meta">🎵 Guitarrista · Buenos Aires</div>
-        </div>
-      </div>
-      <div class="profile-tags">
-        <span class="tag" style="border-color:#d4f53c;color:#d4f53c">Jazz</span>
-        <span class="tag">Fusión</span>
-        <span class="tag">Bossanova</span>
-        <span class="tag">Funk</span>
-      </div>
-      <div class="profile-footer">
-        <div class="profile-looking">Busca <strong>banda estable</strong></div>
-        <span class="match" style="background:rgba(212,245,60,.1);color:#d4f53c">Ejemplo</span>
-      </div>
-    </div>
-
-    <!-- Tatuador — violeta -->
-    <div class="profile-card" style="border-top-color:#c45bff">
-      <div class="profile-top">
-        <div class="avatar" style="background:#1a0525;color:#c45bff">MR</div>
-        <div>
-          <div class="profile-name">Matías Ríos</div>
-          <div class="profile-meta">🖋️ Tatuador · Rosario</div>
-        </div>
-      </div>
-      <div class="profile-tags">
-        <span class="tag" style="border-color:#c45bff;color:#c45bff">Fine line</span>
-        <span class="tag">Realismo</span>
-        <span class="tag">Blackwork</span>
-      </div>
-      <div class="profile-footer">
-        <div class="profile-looking">Busca <strong>guest spots</strong></div>
-        <span class="match" style="background:rgba(196,91,255,.1);color:#c45bff">Ejemplo</span>
-      </div>
-    </div>
-
-    <!-- Bailarina — cyan -->
-    <div class="profile-card" style="border-top-color:#5bd4ff">
-      <div class="profile-top">
-        <div class="avatar" style="background:#051520;color:#5bd4ff">CM</div>
-        <div>
-          <div class="profile-name">Camila Montes</div>
-          <div class="profile-meta">💃 Bailarina · Córdoba</div>
-        </div>
-      </div>
-      <div class="profile-tags">
-        <span class="tag" style="border-color:#5bd4ff;color:#5bd4ff">Contemporáneo</span>
-        <span class="tag">Tango</span>
-        <span class="tag">Danza aérea</span>
-      </div>
-      <div class="profile-footer">
-        <div class="profile-looking">Busca <strong>compañía</strong></div>
-        <span class="match" style="background:rgba(91,212,255,.1);color:#5bd4ff">Ejemplo</span>
-      </div>
+  <div class="ba-download-art">
+    <div class="ba-download-phone">
+      <img src="/assets/art/buscarte-android.webp" alt="La pantalla de BuscARTE permite explorar artistas por disciplina." width="390" height="740" loading="lazy" decoding="async">
     </div>
   </div>
 </section>

@@ -38,17 +38,6 @@
       explore.querySelector('.section-title').textContent = '¿Con quién conectás?';
       const intro = explore.querySelector('.home-section-copy'); if(intro)intro.textContent = 'Elegí un mundo. Encontrá a tu gente.';
     }
-    const section = $('#comunidad');
-    if (section) {
-      const label = section.querySelector('.section-label'); if(label)label.textContent = 'Cruces que inspiran';
-      const title = section.querySelector('h2'); if(title)title.textContent = 'El arte también es encuentro.';
-      const sub = section.querySelector('.section-sub'); if(sub)sub.textContent = 'Sonido, cuerpo e imagen. Mundos que se cruzan.';
-      const cards = section.querySelector('.profiles-grid');
-      if (cards) {
-        cards.className = 'ba-editorial-grid';
-        cards.innerHTML = '<a class="ba-project" href="/buscARTE_busqueda.html?rubro=musica" style="--project-color:#d4f53c"><div class="ba-project-graphic"><span>01 / SONIDO</span></div><h3>De la primera charla al ensayo</h3></a><a class="ba-project" href="/buscARTE_busqueda.html?rubro=danza" style="--project-color:#5bd4ff"><div class="ba-project-graphic"><span>02 / MOVIMIENTO</span></div><h3>Movimiento con otras miradas</h3></a><a class="ba-project" href="/buscARTE_busqueda.html?rubro=diseno" style="--project-color:#ffaa5b"><div class="ba-project-graphic"><span>03 / IMAGEN</span></div><h3>Una identidad, muchas manos</h3></a>';
-      }
-    }
     nextStep(hero);
   }
 
