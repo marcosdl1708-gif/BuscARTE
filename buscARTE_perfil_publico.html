@@ -2,6 +2,7 @@
 <html lang="es" data-ba-design="a2">
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
+<script src="/assets/js/envio-mensajes.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
 <script src="/assets/js/moderacion.js"></script>
@@ -797,8 +798,8 @@
   <a href="buscARTE_busqueda.html" class="nav-back" onclick="return volverAResultados(event)">← Volver a resultados</a>
   <div class="nav-right">
       <div class="nav-guest" id="nav-guest">
-      <a href="buscARTE_login.html" class="btn-ghost">Ingresar</a>
-      <a href="buscARTE_registro.html" class="btn-neon">Registrarse</a>
+      <a href="buscARTE_login.html" data-auth-return="page" class="btn-ghost">Ingresar</a>
+      <a href="buscARTE_registro.html" data-auth-return="page" class="btn-neon">Registrarse</a>
     </div>
     <div class="nav-user" id="nav-user" style="display:none">
       <div class="nav-avatar-wrap" onclick="toggleUserMenu()" id="nav-avatar-btn">
@@ -954,7 +955,7 @@
         <textarea placeholder="Escribí tu mensaje..." aria-label="Mensaje para este perfil" maxlength="1000"></textarea>
         <button class="btn-send" onclick="sendMessage()" disabled>Enviar →</button>
         <p id="profile-send-error" role="alert"></p>
-        <p class="login-note">¿No tenés cuenta? <a href="buscARTE_registro.html">Registrate gratis</a> para contactar artistas.</p>
+        <p class="login-note"><a href="buscARTE_login.html" data-auth-return="contact">Ingresá para escribirle</a> o <a href="buscARTE_registro.html" data-auth-return="contact">registrate gratis</a>.</p>
       </div>
     </div>
 
@@ -1091,6 +1092,8 @@
     const affinity = document.querySelector('.profile-match-hero');
     affinity.hidden = !ready || own || affinity.querySelector('.match-big')?.style.display !== 'block';
     document.querySelector('.login-note').hidden = !!uid;
+    document.querySelector('.contact-form textarea').hidden = !uid;
+    document.querySelector('.contact-form .btn-send').hidden = !uid;
     if (uid !== ultimoEspectador) {
       borradoresContacto.clear(); ultimoContactoMostrado = '';
       document.querySelector('.contact-form textarea').value = '';
@@ -1126,7 +1129,8 @@
     actualizarAccionesPerfil();
     if (!perfilAjenoDisponible()) return;
     document.getElementById('contact-card').scrollIntoView({ behavior:'auto', block:'center' });
-    document.querySelector('.contact-form textarea').focus({ preventScroll:true });
+    const control = sesionPerfilId() ? '.contact-form textarea' : '.contact-form .login-note a';
+    document.querySelector(control).focus({ preventScroll:true });
   }
   window.addEventListener('storage', event => {
     if (!event.key || ['ba_logged', 'ba_user_id'].includes(event.key)) refrescarAccionesPerfil();
@@ -1705,6 +1709,9 @@
       const miReferentes=miMusica?.referentes || ''
       const miGeneros=miMusica?.generos || ''
       const afinidadEl = document.querySelector('.match-big')
+      if (location.hash === '#contact-card' && !esPerfilPropio()) {
+        requestAnimationFrame(enfocarContacto)
+      }
       if (afinidadEl && miMusica && suMusica && p.id !== parseInt(leerCachePerfil('ba_user_id'))) {
         const misRef = miReferentes.toLowerCase().split(',').map(r=>r.trim()).filter(Boolean)
         const susRef = (suMusica.referentes||'').toLowerCase().split(',').map(r=>r.trim()).filter(Boolean)
@@ -1783,48 +1790,11 @@
         return
       }
 
-      // Crear o encontrar conversación existente
-      const convRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/conversaciones?or=(and(user1_id.eq.${miId},user2_id.eq.${paraId}),and(user1_id.eq.${paraId},user2_id.eq.${miId}))`,
-        { headers: hdrs }
-      )
-      if (!convRes.ok) throw new Error('No se pudo abrir la conversación.');
-      let convs = await convRes.json()
-      if (!mismoContacto()) return
-      let convId
-
-      if (convs.length) {
-        convId = convs[0].id
-      } else {
-        // Crear nueva conversación
-        const nueva = await fetch(`${SUPABASE_URL}/rest/v1/conversaciones`, {
-          method: 'POST',
-          headers: { ...hdrs, 'Prefer': 'return=representation' },
-          body: JSON.stringify({ user1_id: parseInt(miId), user2_id: parseInt(paraId), ultimo_mensaje: texto })
-        })
-        if (!nueva.ok) { await perfilModeracion.handleSendFailure(nueva,paraId); throw new Error('No se pudo crear la conversación.'); }
-        const [conv] = await nueva.json()
-        if (!mismoContacto()) return
-        convId = conv.id
-      }
-
-      // Guardar mensaje
-      const mensajeGuardado = await fetch(`${SUPABASE_URL}/rest/v1/mensajes`, {
-        method: 'POST',
-        headers: { ...hdrs, 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ de_user_id: parseInt(miId), para_user_id: parseInt(paraId), contenido: texto })
+      const guardado = await window.BuscARTEEnvios.enviar(`${SUPABASE_URL}/rest/v1/mensajes`, hdrs, {
+        de_user_id: parseInt(miId), para_user_id: parseInt(paraId), contenido: texto
       })
-      if (!mensajeGuardado.ok) { await perfilModeracion.handleSendFailure(mensajeGuardado,paraId); throw new Error('No se pudo confirmar el mensaje. Conservamos tu texto.'); }
+      if (!guardado.ok) { await perfilModeracion.handleSendFailure(guardado,paraId); throw new Error('No se pudo confirmar el mensaje.'); }
       if (!mismoContacto()) return
-
-      // Actualizar último mensaje
-      await fetch(`${SUPABASE_URL}/rest/v1/conversaciones?id=eq.${convId}`, {
-        method: 'PATCH',
-        headers: { ...hdrs, 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ ultimo_mensaje: texto, updated_at: new Date().toISOString() })
-      })
-      if (!mismoContacto()) return
-
       btn.textContent = '✓ Mensaje enviado'
       btn.style.background = '#a8c832'
       btn.style.opacity = '1'
@@ -1840,7 +1810,7 @@
 
     } catch(e) {
       if (!mismoContacto()) return
-      document.getElementById('profile-send-error').textContent = 'No se pudo enviar. Conservamos tu mensaje; intentá de nuevo.'
+      document.getElementById('profile-send-error').textContent = 'No pudimos confirmar el envío. Conservamos tu mensaje para reintentar.'
       console.error(e)
       btn.textContent = 'Enviar →'
       btn.style.opacity = '1'

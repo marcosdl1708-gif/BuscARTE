@@ -19,7 +19,7 @@ function fixture({existing=false,message='',fail='',initial=false}={}) {
   const calls=[];
   const state={exists:existing,fail};
   const ctx=vm.createContext({document:{getElementById:node,querySelectorAll:()=>[node('status')],querySelector:()=>node('badge')},localStorage:{getItem:k=>storage[k]||null},console:{warn(){},error(){}},window:{location:{},MetaAds:{trackOnce(){throw Error('tracking unavailable')}}},location:{pathname:'/fixture',search:'?id=99'},confirm:()=>true,alert(){},setTimeout:fn=>fn(),URLSearchParams,SUPABASE_URL:'https://fixture.invalid',hdrs:{'Content-Type':'application/json'},dbId:Number,normalizarTipo:v=>v,ACTION_BTNS:{},
-    AbortSignal,
+    AbortSignal, crypto:require('node:crypto').webcrypto, TextEncoder,
     fetch:async(url,opts={})=>{
       const method=opts.method||'GET'; calls.push({url,method,...opts});
       if(url.includes('/reacciones')) {
@@ -37,6 +37,7 @@ function fixture({existing=false,message='',fail='',initial=false}={}) {
       throw Error('Unexpected network: '+url);
     }
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js/envio-mensajes.js'),'utf8'),ctx);
   vm.runInContext(source+`\neventoActual={id:'99'}; reaccionesState.asistire=${initial};`,ctx);
   return {ctx,node,btn,ta,state,calls,storage,confirmed:()=>vm.runInContext('reaccionesState.asistire',ctx)};
 }

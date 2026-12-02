@@ -188,6 +188,12 @@ async function withBackend(options, action) {
       }
       if(url.pathname==='/rest/v1/rpc/vencer_anuncios_viejos')return reply(200,0);
       if(url.pathname==='/rest/v1/rpc/registrar_vista_anuncio')return reply(200,true);
+      if(url.pathname==='/rest/v1/rpc/enviar_mensaje_web') {
+        if(options.atomicFailure)return reply(400,{code:'22023',message:'INVALID_CONVERSATION'});
+        const nuevo=!state.messageSaved;
+        state.messageSaved=true;
+        return reply(200,{id:61,nuevo});
+      }
       if(url.pathname==='/rest/v1/anuncios') {
         if(method==='POST')return reply(201,[{...body,id:92}]);
         const adId=url.searchParams.get('id');
@@ -376,6 +382,26 @@ test('message email follows confirmed persistence only; recipient comes from ser
     assert.equal(notifications.length,success?1:0);
     if(success)assert.deepEqual(notifications[0],{tipo:'mensaje',destinatario:'user702@example.invalid',datos:{remitente:'Persona propia',preview:'Mensaje fixture'},perfilId:702,eventKey:'message:61'});
     assert.equal(apiCalls('/rest/v1/mensajes','POST').length,1);
+  });
+});
+test('keyed send commits through the private RPC and a replay does not trigger another email',async()=>{
+  const key='9049fbb0-0b82-4b28-89a1-1ed502dafcc4';
+  const body={de_user_id:701,para_user_id:702,anuncio_id:91,conversacion_id:81,contenido:' Fixture ',request_id:key};
+  const post=payload=>datos(request('/rest/v1/mensajes',{method:'POST',body:payload}));
+  await withBackend({},async({apiCalls,notifications})=>{
+    assert.equal((await post({...body,request_id:''})).status,400);
+    assert.equal((await post({...body,conversacion_id:'bad'})).status,400);
+    assert.equal((await post({...body,de_user_id:702})).status,403);
+    assert.equal(apiCalls('/rest/v1/rpc/enviar_mensaje_web').length,0);
+    for(const expected of [201,200]) {
+      const sent=await post(body);assert.equal(sent.status,expected);assert.deepEqual(await sent.json(),[{id:61}]);
+    }
+    assert.deepEqual(apiCalls('/rest/v1/rpc/enviar_mensaje_web')[0].body,{p_actor:'701',p_destino:'702',p_anuncio:'91',p_conversacion:'81',p_contenido:'Fixture',p_request:key});
+    assert.equal(notifications.length,1);
+    assert.equal(apiCalls('/rest/v1/mensajes','POST').length,0);
+  });
+  await withBackend({atomicFailure:true},async({notifications})=>{
+    assert.equal((await post(body)).status,400);assert.equal(notifications.length,0);
   });
 });
 test('login validates credentials then creates random HttpOnly session without changing profile IDs',async()=>{

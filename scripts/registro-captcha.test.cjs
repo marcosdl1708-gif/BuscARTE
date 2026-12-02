@@ -68,7 +68,7 @@ function fakeSdk(mode) {
   })();`;
 }
 
-async function setup(t, { width = 390, mode = 'ready', rpcFailure = false } = {}) {
+async function setup(t, { width = 390, mode = 'ready', rpcFailure = false, next = '' } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: 'block' });
   t.after(() => context.close());
   const page = await context.newPage();
@@ -122,7 +122,7 @@ async function setup(t, { width = 390, mode = 'ready', rpcFailure = false } = {}
     calls.unexpected.push(request.method() + ' ' + url.origin + url.pathname);
     return route.abort();
   });
-  await page.goto('http://buscarte.test/buscARTE_registro.html');
+  await page.goto('http://buscarte.test/buscARTE_registro.html' + (next ? '?next=' + encodeURIComponent(next) : ''));
   await page.evaluate(() => {
     document.getElementById('reg-nombre').value = 'Persona de prueba';
     document.getElementById('reg-email').value = 'persona@example.invalid';
@@ -187,6 +187,20 @@ for (const role of Object.keys(paths)) {
     assert.equal(f.calls.emails.length,0,'Welcome mail is owned by server registration, not the browser');
   });
 }
+
+test('verified registration offers the original announcement after signup', async t => {
+  const f = await setup(t, { next:'/buscarte_anuncio_detalle?id=71#contact-card' });
+  await f.finalStep('visitante');
+  await f.state('ready', 'visitante');
+  await f.solve('visitante');
+  await f.state('verified', 'visitante');
+  await f.submit('visitante');
+  await f.page.locator('#exito-btn').waitFor({state:'visible'});
+  assert.equal(await f.page.locator('#exito-btn').getAttribute('href'), '/buscARTE_anuncio_detalle.html?id=71#contact-card');
+  assert.equal(f.calls.rpc.length, 1);
+  assert.deepEqual(f.calls.errors, []);
+  assert.deepEqual(f.calls.unexpected, []);
+});
 
 test('SDK setup callback is required; switching steps does not render hidden widgets', async t => {
   const f = await setup(t, { mode: 'delayed' });

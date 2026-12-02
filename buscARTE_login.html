@@ -245,7 +245,7 @@
   <div class="right-panel">
     <div class="form-wrap">
       <div class="form-title">Ingresá 👋</div>
-      <p class="form-sub">Entrá para publicar, responder mensajes, guardar perfiles y gestionar tus anuncios. ¿No tenés cuenta? <a href="buscARTE_registro.html" style="color:var(--neon);text-decoration:none;">Registrate gratis</a></p>
+      <p class="form-sub">Entrá para publicar, responder mensajes, guardar perfiles y gestionar tus anuncios. ¿No tenés cuenta? <a href="buscARTE_registro.html" data-auth-return="carry" style="color:var(--neon);text-decoration:none;">Registrate gratis</a></p>
 
       <div class="divider">con tu email</div>
 
@@ -278,7 +278,7 @@
         <div class="spinner"></div>
       </button>
 
-      <p class="register-link">¿Primera vez? <a href="buscARTE_registro.html">Creá tu perfil gratis</a></p>
+      <p class="register-link">¿Primera vez? <a href="buscARTE_registro.html" data-auth-return="carry">Creá tu perfil gratis</a></p>
       <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     </div>
   </div>
@@ -323,49 +323,11 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 
-  const SAFE_REDIRECT_PATHS = new Set([
-    '/',
-    '/index.html',
-    '/buscARTE_index.html',
-    '/buscARTE_anuncio_detalle.html',
-    '/buscARTE_anuncios.html',
-    '/buscARTE_busqueda.html',
-    '/buscARTE_contacto.html',
-    '/buscARTE_generador.html',
-    '/buscARTE_guardados.html',
-    '/buscARTE_login.html',
-    '/buscARTE_mensajes.html',
-    '/buscARTE_mis_anuncios.html',
-    '/buscARTE_perfil_publico.html',
-    '/buscARTE_perfil.html',
-    '/buscARTE_privacidad.html',
-    '/buscARTE_recuperar.html',
-    '/buscARTE_registro.html',
-    '/buscARTE_reset.html',
-    '/buscARTE_terminos.html'
-  ]);
-
-  function safeLocalRedirect(raw) {
-    if (typeof raw !== 'string' || !raw.trim()) return '';
-    try {
-      const target = new URL(raw.trim(), window.location.origin);
-      if (target.protocol !== 'http:' && target.protocol !== 'https:') return '';
-      if (target.origin !== window.location.origin) return '';
-      if (target.username || target.password) return '';
-      if (!SAFE_REDIRECT_PATHS.has(target.pathname)) return '';
-
-      const relativePath = target.pathname === '/'
-        ? 'index.html'
-        : target.pathname.replace(/^\/+/, '');
-      return relativePath + target.search + target.hash;
-    } catch(e) {
-      return '';
-    }
-  }
-
   function getRedirectUrl() {
     const params = new URLSearchParams(window.location.search);
-    return safeLocalRedirect(params.get('redirect') || params.get('next') || localStorage.getItem('ba_after_login') || '') || 'buscARTE_busqueda.html';
+    let saved = '';
+    try { saved = localStorage.getItem('ba_after_login'); } catch (_) {}
+    return window.BuscARTESesion.safeReturn(params.get('redirect') || params.get('next') || saved) || 'buscARTE_busqueda.html';
   }
 
   function showGlobal(message, type = 'error') {
@@ -461,7 +423,7 @@
         localStorage.setItem('ba_msg_last_seen', new Date().toISOString());
       }
       localStorage.removeItem('ba_after_login');
-      setTimeout(() => { window.location.href = redirect; }, 850);
+      setTimeout(() => { window.location.href = '/' + redirect; }, 850);
     } catch (error) {
       console.error('Error Supabase Auth:', error);
       setFieldError('field-pass', 'Email o contraseña incorrectos.');
@@ -546,7 +508,7 @@
         const redirect = getRedirectUrl();
         localStorage.removeItem('ba_after_login');
 
-        setTimeout(() => { window.location.href = redirect; }, 850);
+        setTimeout(() => { window.location.href = '/' + redirect; }, 850);
       } else {
         setFieldError('field-pass', user?.error || 'Email o contraseña incorrectos.');
         resetButton();

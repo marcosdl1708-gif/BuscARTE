@@ -2,6 +2,7 @@
 <html lang="es" data-ba-design="a2">
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
+<script src="/assets/js/envio-mensajes.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
 <script src="/assets/js/moderacion.js"></script>
@@ -75,6 +76,8 @@
   .conv-list::-webkit-scrollbar-thumb:hover, .chat-messages::-webkit-scrollbar-thumb:hover { background:var(--gris2); }
   .conv-list, .chat-messages { scrollbar-width:thin; scrollbar-color:var(--gris3) transparent; }
   .conv-item { display:flex;align-items:flex-start;gap:.85rem;padding:1rem 1.2rem;border-bottom:1px solid #161616;cursor:none;transition:background .15s;position:relative; }
+  .conv-item { width:100%;border:0;border-bottom:1px solid #161616;text-align:left;background:transparent;color:inherit;font:inherit; }
+  .conv-item:focus-visible { outline:2px solid var(--neon);outline-offset:-3px; }
   .conv-item:hover { background:rgba(255,255,255,.025); }
   .conv-item.active { background:rgba(212,245,60,.045);border-left:2px solid var(--neon);padding-left:calc(1.2rem - 2px); }
   .conv-item.unread .conv-preview, .conv-item.unread .conv-name { color:var(--blanco);font-weight:500; }
@@ -86,6 +89,7 @@
   .conv-name { font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blanco); }
   .conv-time { font-size:.64rem;color:var(--gris2);flex-shrink:0; }
   .conv-preview { font-size:.75rem;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.25rem;line-height:1.35; }
+  .conv-preview { display:block; }
   .conv-context { font-size:.65rem;color:var(--gris2);display:flex;align-items:center;gap:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
   .conv-unread-dot { position:absolute;top:1.15rem;right:1rem;width:8px;height:8px;background:var(--neon);border-radius:50%; }
   .conv-empty { padding:2rem 1.3rem;text-align:center;color:var(--gris);font-size:.82rem;line-height:1.7; }
@@ -145,6 +149,8 @@
   .chat-send-btn:disabled { opacity:.45; cursor:not-allowed; }
   .chat-input-hint { font-size:.65rem;color:var(--gris2);margin-top:.4rem;display:flex;justify-content:space-between;gap:1rem; }
   .send-error { color:var(--rojo); }
+  #chat-network { padding:.35rem 1rem;color:var(--blanco);background:var(--negro2);font-size:.78rem; }
+  .mbn-panel:not(.open) { visibility:hidden; }
 
   .quick-replies { display:none; flex-direction:column; gap:.45rem; margin-bottom:.75rem; min-width:0; }
   .quick-replies.visible { display:flex; }
@@ -192,6 +198,15 @@
     .conv-item { padding:.9rem 1rem; }
     .chat-panel { position:fixed !important;top:56px;left:0;right:0;bottom:54px;z-index:300 !important;display:none !important;flex-direction:column !important;background:var(--negro) !important; }
     .chat-panel.mobile-visible { display:flex !important; }
+    body.chat-open .mobile-bottom-nav, body.chat-open>nav:first-of-type, body.chat-open .conv-panel { display:none !important; }
+    body.chat-open .chat-panel { top:var(--chat-top,0px);bottom:auto;height:100vh;height:var(--chat-height,100dvh);min-height:0; }
+    body.chat-open .chat-messages { min-height:0; }
+    body.chat-open #chat-input-area { padding-bottom:max(.65rem,env(safe-area-inset-bottom)) !important; }
+    body.chat-short .quick-replies, body.chat-short .chat-input-hint>span:first-child { display:none; }
+    body.chat-short .chat-compose-tools:not(:has(#chat-moderation:not([hidden]):not(:empty))) { display:none; }
+    body.chat-short .chat-header { padding:.15rem .8rem !important; }
+    body.chat-short .chat-context-bar { padding:.15rem .8rem !important; }
+    body.chat-short .chat-input-wrap textarea { max-height:54px !important; }
     .mobile-chat-back { display:flex !important; align-items:center; gap:.5rem;padding:.65rem 1rem; background:rgba(8,8,8,.98);border-bottom:1px solid #1c1c1c;color:var(--neon);font-family:var(--font-body);font-size:.82rem;cursor:auto;width:100%;text-align:left;border:none;flex-shrink:0; }
     .chat-header { padding:.75rem 1rem !important;gap:.75rem; }
     .chat-persona { flex-basis:0; }
@@ -265,11 +280,11 @@
     </div>
     <div class="conv-tools">
       <div class="conv-search">
-        <input type="text" id="conv-search-input" placeholder="Buscar por nombre o mensaje..." oninput="renderConversaciones()">
+        <input type="text" id="conv-search-input" aria-label="Buscar conversaciones" placeholder="Buscar por nombre o mensaje..." oninput="renderConversaciones()">
       </div>
       <div class="conv-tabs">
-        <button class="conv-tab active" id="tab-todas" onclick="setConvFilter('todas')">Todas</button>
-        <button class="conv-tab" id="tab-nuevas" onclick="setConvFilter('nuevas')">Nuevas</button>
+        <button class="conv-tab active" id="tab-todas" aria-pressed="true" onclick="setConvFilter('todas')">Todas</button>
+        <button class="conv-tab" id="tab-nuevas" aria-pressed="false" onclick="setConvFilter('nuevas')">Nuevas</button>
       </div>
     </div>
     <div class="conv-list" id="conv-list-container">
@@ -301,7 +316,8 @@
       <span class="chat-context-text" id="chat-context-text">—</span>
       <a href="#" class="chat-context-link" id="chat-context-link" style="display:none">Ver →</a>
     </div>
-    <div class="chat-messages" id="chat-messages">
+    <div id="chat-network" role="status" hidden></div>
+    <div class="chat-messages" id="chat-messages" tabindex="0" role="region" aria-label="Historial de mensajes">
       <div class="chat-empty">
         <span class="chat-empty-icon">💬</span>
         <div class="chat-empty-title">Seleccioná una conversación</div>
@@ -323,7 +339,7 @@
       </div>
       <div class="composer-disabled-note" id="composer-note">Seleccioná una conversación para escribir.</div>
       <div class="chat-input-wrap">
-        <textarea id="chat-input" placeholder="Escribí un mensaje..." rows="1" maxlength="1000" onkeydown="handleKey(event)" oninput="autoResize(this); updateComposerState()"></textarea>
+        <textarea id="chat-input" aria-label="Tu mensaje" placeholder="Escribí un mensaje..." rows="1" maxlength="1000" onkeydown="handleKey(event)" oninput="autoResize(this); updateComposerState()"></textarea>
         <button class="chat-send-btn" id="chat-send-btn" onclick="sendMessage()" aria-label="Enviar mensaje" disabled>↑</button>
       </div>
       <div class="chat-input-hint">
@@ -377,7 +393,11 @@
   let anunciosPorId = {};
   let convActiva = null;
   let enviandoMensaje = false;
-  let pollingInterval = null;
+  let listaEnCurso = false;
+  let listaCargada = false;
+  let ultimaListaHTML = null;
+  let ultimaLista = 0;
+  let urlConversacionPendiente = new URLSearchParams(location.search).get('conv');
   let convFilter = 'todas';
   let unreadByUserId = {};
   let unreadMessages = [];
@@ -388,6 +408,10 @@
   let lecturaEnCurso = false;
   // Firma del último render de mensajes — evita re-renderizar (y romper el scroll) en el polling.
   let ultimaFirmaMsgs = '';
+  const historialPorPagina = 250;
+  let mensajesCargados = [], hayAnteriores = false, cargandoAnteriores = false;
+  let historialRequest = 0;
+  let historialEnCurso = null;
   const borradoresChat = new Map();
   const chatModeracion = window.BuscARTEModeracion.create({mount:'#chat-moderation',onChange:updateComposerState,showReport:true,actionsMount:'#chat-options'});
 
@@ -443,8 +467,8 @@
     const nombre = perfil?.nombre || 'Usuario';
     const rubro = perfil?.rubro || 'musica';
     const color = RUBRO_COLORS[rubro] || RUBRO_COLORS.musica;
-    if (perfil?.foto_url) return `<div class="${cls}" style="background:#000"><img src="${escapeHTML(perfil.foto_url)}" alt=""></div>`;
-    return `<div class="${cls}" style="background:${color.bg};color:${color.text}">${escapeHTML(getInitials(nombre))}</div>`;
+    if (perfil?.foto_url) return `<span class="${cls}" style="background:#000"><img src="${escapeHTML(perfil.foto_url)}" alt=""></span>`;
+    return `<span class="${cls}" style="background:${color.bg};color:${color.text}">${escapeHTML(getInitials(nombre))}</span>`;
   }
   function timeAgo(iso) {
     if (!iso) return '';
@@ -471,6 +495,23 @@
   }
   function setStatus(msg) { document.getElementById('conv-subtitle').textContent = msg; }
 
+  function ajustarAltoChat() {
+    const viewport = window.visualViewport;
+    const real = viewport && viewport.scale === 1;
+    const alto = real ? viewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--chat-top', (real ? viewport.offsetTop : 0) + 'px');
+    document.documentElement.style.setProperty('--chat-height', alto + 'px');
+    document.body.classList.toggle('chat-short', alto < 450);
+  }
+
+  function actualizarVista(forzarLista = false) {
+    if (document.hidden || !lecturaIdentidadVigente()) return;
+    const hiloVisible = convActiva && (innerWidth > 900 || document.body.classList.contains('chat-open'));
+    if (hiloVisible) cargarMensajes(false);
+    if ((forzarLista || !hiloVisible || innerWidth > 900) && (forzarLista || Date.now() - ultimaLista >= 12000)) cargarConversaciones();
+    programarLectura();
+  }
+
   window.addEventListener('DOMContentLoaded', async function() {
     if (!PREVIEW_MODE) {
       const session = await window.BuscARTESesion.require();
@@ -482,33 +523,43 @@
     updateComposerState();
     document.getElementById('composer-note')?.classList.add('visible');
     document.getElementById('chat-messages').addEventListener('scroll', programarLectura, {passive:true});
-    if (PREVIEW_MODE) cargarDemo(); else cargarConversaciones();
+    ajustarAltoChat();
+    window.visualViewport?.addEventListener('resize', ajustarAltoChat);
+    window.visualViewport?.addEventListener('scroll', ajustarAltoChat);
+    if (PREVIEW_MODE) cargarDemo();
+    else {
+      cargarConversaciones();
+      setInterval(actualizarVista, 6000);
+    }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
   });
 
   async function cargarConversaciones() {
-    if (!miUserId) return;
+    if (listaEnCurso || !lecturaIdentidadVigente()) return;
+    listaEnCurso = true;
+    ultimaLista = Date.now();
     try {
-      setStatus('Cargando conversaciones...');
-      await calcularNuevos();
+      if (!listaCargada) setStatus('Cargando conversaciones...');
+      calcularNuevos();
       const res = await fetch(`${SUPABASE_URL}/rest/v1/conversaciones?or=(user1_id.eq.${filterValue(miUserId)},user2_id.eq.${filterValue(miUserId)})&order=updated_at.desc`, { headers });
       if (!res.ok) throw new Error('conversaciones ' + res.status + ': ' + await res.text());
-      conversaciones = await res.json();
-
-      const ids = [...new Set(conversaciones.map(c => String(c.user1_id) === String(miUserId) ? c.user2_id : c.user1_id).filter(Boolean))];
-      await cargarPerfiles(ids);
-      const anuncioIds = [...new Set(conversaciones.map(c => c.anuncio_id).filter(Boolean))];
-      await cargarAnuncios(anuncioIds);
-
+      const filas = await res.json();
+      const ids = [...new Set(filas.map(c => String(c.user1_id) === String(miUserId) ? c.user2_id : c.user1_id).filter(id => id && !perfilesPorId[id]))];
+      const anuncioIds = [...new Set(filas.map(c => c.anuncio_id).filter(id => id && !anunciosPorId[id]))];
+      await Promise.all([cargarPerfiles(ids), cargarAnuncios(anuncioIds)]);
+      if (!lecturaIdentidadVigente()) return;
+      conversaciones = filas;
+      listaCargada = true;
       setStatus(`${conversaciones.length} conversación${conversaciones.length === 1 ? '' : 'es'}`);
       renderConversaciones();
       abrirDesdeURLSiHaceFalta();
 
     } catch(e) {
       console.error('Error cargando conversaciones:', e);
-      document.getElementById('conv-list-container').innerHTML = `<div class="conv-empty">No se pudieron cargar tus mensajes.<br><button class="chat-action-btn" style="margin-top:1rem" onclick="cargarConversaciones()">Reintentar</button></div>`;
-      setStatus('Error al cargar');
-    }
+      if (!lecturaIdentidadVigente()) return;
+      if (!listaCargada) document.getElementById('conv-list-container').innerHTML = `<div class="conv-empty">No se pudieron cargar tus mensajes.<br><button class="chat-action-btn" style="margin-top:1rem" onclick="cargarConversaciones()">Reintentar</button></div>`;
+      setStatus('No pudimos actualizar las conversaciones.');
+    } finally { listaEnCurso = false; }
   }
 
   async function calcularNuevos() {
@@ -519,7 +570,7 @@
       if (request !== unreadRequest || !lecturaIdentidadVigente() || !Array.isArray(recibidos)) return;
       unreadMessages = recibidos.filter(m => m.leido !== true && String(m.para_user_id) === String(miUserId) && !lecturasConfirmadas.has(String(m.id)));
       pintarNuevos();
-      renderConversaciones();
+      if (listaCargada) renderConversaciones();
     } catch(e) {}
   }
 
@@ -595,18 +646,31 @@
   }
 
   window.addEventListener('buscarte:lecturachange', () => { calcularNuevos(); });
-  window.addEventListener('focus', () => { calcularNuevos(); programarLectura(); });
-  window.addEventListener('resize', programarLectura);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { calcularNuevos(); programarLectura(); } else clearTimeout(lecturaTimer); });
+  window.addEventListener('focus', () => actualizarVista(true));
+  window.addEventListener('online', () => actualizarVista(true));
+  window.addEventListener('resize', () => { ajustarAltoChat(); programarLectura(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') actualizarVista(true); else clearTimeout(lecturaTimer); });
   window.addEventListener('buscarte:sessionchange', () => {
     if (!lecturaIdentidadVigente()) {
       ++unreadRequest; clearTimeout(lecturaTimer); mensajesParaLectura.clear(); lecturasConfirmadas.clear();
-      unreadMessages = []; pintarNuevos(); renderConversaciones();
+      unreadMessages = []; pintarNuevos();
+      if (listaCargada || convActiva) {
+        conversaciones = []; perfilesPorId = {}; anunciosPorId = {}; convActiva = null;
+        mensajesCargados = []; borradoresChat.clear(); listaCargada = false; ultimaListaHTML = null;
+        document.getElementById('chat-input').value = '';
+        document.getElementById('chat-messages').replaceChildren();
+        document.getElementById('chat-header').style.display = 'none';
+        document.getElementById('chat-context-bar').style.display = 'none';
+        document.getElementById('chat-input-area').style.display = 'none';
+        document.getElementById('chat-network').hidden = true;
+        document.getElementById('chat-panel').classList.remove('mobile-visible');
+        document.body.classList.remove('chat-open');
+        renderConversaciones();
+      }
     }
   });
 
   async function cargarPerfiles(ids) {
-    perfilesPorId = {};
     if (!ids.length) return;
     const res = await fetch(`${SUPABASE_URL}/rest/v1/perfiles?id=in.(${ids.map(filterValue).join(',')})&select=id,nombre,instrumento,ciudad,foto_url,rubro`, { headers });
     if (!res.ok) throw new Error('perfiles ' + res.status + ': ' + await res.text());
@@ -615,7 +679,6 @@
   }
 
   async function cargarAnuncios(ids) {
-    anunciosPorId = {};
     if (!ids.length) return;
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios?id=in.(${ids.map(filterValue).join(',')})&select=id,titulo,tipo`, { headers });
@@ -633,20 +696,27 @@
     if (q) data = data.filter(c => [c.nombre, c.meta, c.preview, c.contexto].join(' ').toLowerCase().includes(q));
 
     if (!data.length) {
+      ultimaListaHTML = null;
       lista.innerHTML = `<div class="conv-empty">${q ? 'No encontramos conversaciones con esa búsqueda.' : convFilter === 'nuevas' ? 'No tenés mensajes nuevos.' : 'Todavía no tenés conversaciones.<br><a href="buscARTE_busqueda.html">Buscar artistas →</a>'}</div>`;
       return;
     }
-    lista.innerHTML = data.map(c => `
-      <div class="conv-item ${convActiva && String(convActiva.id) === String(c.id) ? 'active' : ''} ${c.unreadCount > 0 ? 'unread' : ''}" data-conv-id="${escapeHTML(c.id)}" onclick="abrirConvPorId('${escapeHTML(c.id)}')">
+    const foco = lista.contains(document.activeElement) ? document.activeElement.dataset.convId : null;
+    const html = data.map(c => `
+      <button type="button" class="conv-item ${convActiva && String(convActiva.id) === String(c.id) ? 'active' : ''} ${c.unreadCount > 0 ? 'unread' : ''}" data-conv-id="${escapeHTML(c.id)}" onclick="abrirConvPorId(this.dataset.convId)">
         ${avatarHTML(c.perfil, 'conv-avatar')}
-        <div class="conv-body">
-          <div class="conv-top"><span class="conv-name">${escapeHTML(c.nombre)}</span><span class="conv-time">${escapeHTML(timeAgo(c.updated_at))}</span></div>
-          <div class="conv-preview">${escapeHTML(c.preview)}</div>
-          <div class="conv-context">${escapeHTML(c.contexto)}</div>
-        </div>
-        ${c.unreadCount > 0 ? '<span class="conv-unread-dot"></span>' : ''}
-      </div>
+        <span class="conv-body">
+          <span class="conv-top"><span class="conv-name">${escapeHTML(c.nombre)}</span><span class="conv-time">${escapeHTML(timeAgo(c.updated_at))}</span></span>
+          <span class="conv-preview">${escapeHTML(c.preview)}</span>
+          <span class="conv-context">${escapeHTML(c.contexto)}</span>
+        </span>
+        ${c.unreadCount > 0 ? '<span class="conv-unread-dot" aria-label="Mensajes sin leer"></span>' : ''}
+      </button>
     `).join('');
+    if (ultimaListaHTML !== html) {
+      ultimaListaHTML = html;
+      lista.innerHTML = html;
+      if (foco) [...lista.querySelectorAll('.conv-item')].find(el => el.dataset.convId === foco)?.focus({preventScroll:true});
+    }
   }
 
   function decorateConv(conv) {
@@ -669,8 +739,11 @@
 
   function setConvFilter(filter) {
     convFilter = filter;
-    document.querySelectorAll('.conv-tab').forEach(b => b.classList.remove('active'));
-    document.getElementById(filter === 'nuevas' ? 'tab-nuevas' : 'tab-todas').classList.add('active');
+    document.querySelectorAll('.conv-tab').forEach(b => {
+      const activa = b.id === 'tab-' + filter;
+      b.classList.toggle('active',activa);
+      b.setAttribute('aria-pressed',String(activa));
+    });
     renderConversaciones();
   }
 
@@ -712,6 +785,8 @@
     chatModeracion.setTarget({perfilId:conv.otroId,conversacionId:conv.id,nombre:conv.nombre});
     document.querySelectorAll('.conv-item').forEach(i => i.classList.toggle('active', String(i.dataset.convId) === String(conv.id)));
     document.getElementById('chat-panel').classList.add('mobile-visible');
+    document.body.classList.add('chat-open');
+    ajustarAltoChat();
     document.getElementById('chat-header').style.display = 'flex';
     document.getElementById('chat-input-area').style.display = 'block';
     document.getElementById('quick-replies')?.classList.add('visible');
@@ -748,20 +823,20 @@
 
     clearTimeout(lecturaTimer);
     mensajesParaLectura.clear();
+    mensajesCargados = [];
+    hayAnteriores = false;
+    cargandoAnteriores = false;
+    document.getElementById('chat-network').hidden = true;
     ultimaFirmaMsgs = '';  // forzar render al cambiar de conversación
     document.getElementById('chat-messages').innerHTML = '<div class="chat-empty"><p class="chat-empty-sub">Cargando mensajes...</p></div>';
     renderConversaciones();
     // Keep Back-to-chat correct even if the profile is opened before messages load.
     history.replaceState(null, '', 'buscARTE_mensajes.html?conv=' + encodeURIComponent(conv.id));
+    if (innerWidth <= 900 && !document.querySelector('dialog[open]')) document.querySelector('.mobile-chat-back').focus({preventScroll:true});
     await cargarMensajes(true);
-    if (convActiva !== conv) return;
-    document.getElementById('chat-input').focus();
-
-    if (pollingInterval) clearInterval(pollingInterval);
-    pollingInterval = setInterval(() => cargarMensajes(false), 6000);
   }
 
-  async function cargarMensajes(forceScroll) {
+  async function cargarMensajes(forceScroll, anteriores = false) {
     if (!convActiva) return;
     const conversacionConsultada = convActiva;
     const usuarioConsultado = String(miUserId);
@@ -773,14 +848,35 @@
       return;
     }
     if (!lecturaIdentidadVigente()) return;
-    const wasAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 80;
-    const prevScrollHeight = container.scrollHeight;
-    const prevScrollTop = container.scrollTop;
+    if (cargandoAnteriores || (anteriores && !hayAnteriores) || (!anteriores && !forceScroll && historialEnCurso === convActiva)) return;
+    historialEnCurso = convActiva;
+    const solicitud = ++historialRequest;
+    const esActual = () => solicitud === historialRequest && convActiva === conversacionConsultada && lecturaIdentidadVigente() && String(miUserId) === usuarioConsultado;
+    const aviso = document.getElementById('chat-network');
+    const cursor = anteriores ? '&id=lt.' + filterValue(mensajesCargados[0].id) : '';
+    if (anteriores) cargandoAnteriores = true;
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/mensajes?or=(and(de_user_id.eq.${filterValue(miUserId)},para_user_id.eq.${filterValue(conversacionConsultada.otroId)}),and(de_user_id.eq.${filterValue(conversacionConsultada.otroId)},para_user_id.eq.${filterValue(miUserId)}))&order=created_at.asc`, { headers });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/mensajes?or=(and(de_user_id.eq.${filterValue(miUserId)},para_user_id.eq.${filterValue(conversacionConsultada.otroId)}),and(de_user_id.eq.${filterValue(conversacionConsultada.otroId)},para_user_id.eq.${filterValue(miUserId)}))&order=id.desc&limit=${historialPorPagina}${cursor}`, { headers });
       if (!res.ok) throw new Error('mensajes ' + res.status + ': ' + await res.text());
-      const msgs = await res.json();
-      if (convActiva !== conversacionConsultada || !lecturaIdentidadVigente() || String(miUserId) !== usuarioConsultado) return;
+      const pagina = await res.json();
+      if (!esActual()) return;
+      pagina.sort((a,b) => Number(a.id) - Number(b.id));
+      const wasAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 80;
+      const prevScrollHeight = container.scrollHeight, prevScrollTop = container.scrollTop;
+      const previo = mensajesCargados;
+      // Keep older pages only while they connect to the refreshed window.
+      // With a gap (e.g. a long absence), start at the latest contiguous page.
+      if (anteriores) {
+        mensajesCargados = [...pagina, ...previo];
+        hayAnteriores = pagina.length === historialPorPagina;
+      } else {
+        const conectado = pagina.length === historialPorPagina && previo.some(m => String(m.id) === String(pagina[0].id));
+        const anterioresCargados = conectado ? previo.filter(m => Number(m.id) < Number(pagina[0].id)) : [];
+        mensajesCargados = [...anterioresCargados, ...pagina];
+        if (!conectado) hayAnteriores = pagina.length === historialPorPagina;
+      }
+      const msgs = mensajesCargados;
+      aviso.hidden = true;
       mensajesParaLectura = new Map(msgs.filter(m => /^[1-9]\d*$/.test(String(m.id || '')) &&
         ((String(m.para_user_id) === usuarioConsultado && String(m.de_user_id) === String(conversacionConsultada.otroId)) ||
          (String(m.de_user_id) === usuarioConsultado && String(m.para_user_id) === String(conversacionConsultada.otroId))))
@@ -791,25 +887,29 @@
       }
       // Si nada cambió (polling), no re-renderizamos: así no se rompe tu posición de scroll.
       const ultimo = msgs.length ? msgs[msgs.length - 1] : null;
-      const firma = msgs.length + '|' + (ultimo ? (ultimo.id + '|' + ultimo.created_at) : '');
+      const firma = msgs.length + '|' + (ultimo ? (ultimo.id + '|' + ultimo.created_at) : '') + '|' + hayAnteriores;
       if (!forceScroll && firma === ultimaFirmaMsgs) {
         programarLectura();
         return;
       }
       ultimaFirmaMsgs = firma;
       renderMensajes(msgs);
-      if (forceScroll || wasAtBottom) {
-        container.scrollTop = container.scrollHeight;
-      } else {
-        // Estás leyendo mensajes viejos: mantenemos la posición (no rebotar al fondo).
-        container.scrollTop = container.scrollHeight - (prevScrollHeight - prevScrollTop);
+      if (anteriores) {
+        container.focus({preventScroll:true});
+        container.scrollTop = prevScrollTop + container.scrollHeight - prevScrollHeight;
       }
+      else if (forceScroll || wasAtBottom) container.scrollTop = container.scrollHeight;
+      else container.scrollTop = prevScrollTop;
       programarLectura();
     } catch(e) {
-      if (convActiva !== conversacionConsultada || !lecturaIdentidadVigente() || String(miUserId) !== usuarioConsultado) return;
-      mensajesParaLectura.clear();
+      if (!esActual()) return;
       console.error('Error cargando mensajes:', e);
-      container.innerHTML = `<div class="chat-empty"><span class="chat-empty-icon">⚠️</span><div class="chat-empty-title">No se pudieron cargar los mensajes</div><p class="chat-empty-sub">Revisá tu conexión e intentá de nuevo.</p></div>`;
+      aviso.textContent = anteriores ? 'No pudimos cargar los mensajes anteriores. Volvé a intentarlo.' : 'No pudimos actualizar el chat. Reintentaremos cuando vuelva la conexión.';
+      aviso.hidden = false;
+      if (!ultimaFirmaMsgs) container.innerHTML = '<div class="chat-empty"><div class="chat-empty-title">No se pudieron cargar los mensajes</div><button class="chat-action-btn" type="button" onclick="cargarMensajes(true)">Reintentar</button></div>';
+    } finally {
+      if (solicitud === historialRequest) historialEnCurso = null;
+      if (anteriores && esActual()) cargandoAnteriores = false;
     }
   }
 
@@ -819,7 +919,7 @@
       container.innerHTML = `<div class="chat-empty"><span class="chat-empty-icon">💬</span><div class="chat-empty-title">Conversación nueva</div><p class="chat-empty-sub">Todavía no hay mensajes. Rompé el hielo.</p></div>`;
       return;
     }
-    let html = '';
+    let html = hayAnteriores ? '<button type="button" class="chat-action-btn" onclick="cargarMensajes(false,true)">Cargar mensajes anteriores</button>' : '';
     let currentDate = '';
     msgs.forEach(m => {
       const label = dateLabel(m.created_at);
@@ -857,26 +957,21 @@
     const original = input.value;
     const conversacionEnviada = convActiva;
     const destinoEnviado = conversacionEnviada.otroId;
+    let enviado = false;
     enviandoMensaje = true;
     error.textContent = '';
     btn.disabled = true;
     btn.textContent = '…';
     try {
       if (!await chatModeracion.ensureAllowed(destinoEnviado) || convActiva !== conversacionEnviada) { chatModeracion.focusStatus(); return; }
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/mensajes`, {
-        method:'POST',
-        headers: { ...headers, 'Prefer':'return=minimal' },
-        body: JSON.stringify({ de_user_id: normalizeId(miUserId), para_user_id: normalizeId(destinoEnviado), contenido: text })
+      const res = await window.BuscARTEEnvios.enviar(`${SUPABASE_URL}/rest/v1/mensajes`, headers, {
+        de_user_id: normalizeId(miUserId), para_user_id: normalizeId(destinoEnviado),
+        conversacion_id: normalizeId(conversacionEnviada.id), contenido: text
       });
       if (!res.ok) { await chatModeracion.handleSendFailure(res,destinoEnviado); throw new Error('mensaje ' + res.status); }
-
-      const patch = await fetch(`${SUPABASE_URL}/rest/v1/conversaciones?id=eq.${filterValue(conversacionEnviada.id)}`, {
-        method:'PATCH',
-        headers: { ...headers, 'Prefer':'return=minimal' },
-        body: JSON.stringify({ ultimo_mensaje:text, updated_at:new Date().toISOString() })
-      });
-      if (!patch.ok) console.warn('No se pudo actualizar conversación', patch.status, await patch.text());
-
+      enviado = true;
+      if (borradoresChat.get(String(conversacionEnviada.id)) === original)
+        borradoresChat.delete(String(conversacionEnviada.id));
       // El servidor notifica al destinatario únicamente después de guardar el mensaje.
       if (convActiva === conversacionEnviada) {
         // Una persona puede seguir escribiendo mientras llega la respuesta.
@@ -891,7 +986,9 @@
       console.error('Error enviando:', e);
       if (convActiva === conversacionEnviada) {
         updateComposerState();
-        error.textContent = 'No se pudo enviar. Conservamos tu mensaje; probá de nuevo.';
+        error.textContent = enviado
+          ? 'Mensaje enviado. No pudimos actualizar la conversación.'
+          : 'No pudimos confirmar el envío. Conservamos tu mensaje para reintentar.';
       }
     } finally {
       enviandoMensaje = false;
@@ -926,14 +1023,21 @@
     if (btn) btn.disabled = enviandoMensaje || !convActiva || !input || !input.value.trim() || !chatModeracion.canSend(convActiva.otroId);
   }
 
-  function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+  function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendMessage(); } }
   function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
-  function closeMobileChat() { document.getElementById('chat-options').open = false; document.getElementById('chat-panel').classList.remove('mobile-visible'); }
+  function closeMobileChat() {
+    document.getElementById('chat-options').open = false;
+    document.getElementById('chat-panel').classList.remove('mobile-visible');
+    document.body.classList.remove('chat-open');
+    document.querySelector('.conv-item.active')?.focus({preventScroll:true});
+    if (!PREVIEW_MODE) cargarConversaciones();
+  }
 
   function abrirDesdeURLSiHaceFalta() {
-    const params = new URLSearchParams(location.search);
-    const convId = params.get('conv');
-    if (convId && conversaciones.some(c => String(c.id) === String(convId))) abrirConvPorId(convId);
+    if (!urlConversacionPendiente || !conversaciones.some(c => String(c.id) === urlConversacionPendiente)) return;
+    const id = urlConversacionPendiente;
+    urlConversacionPendiente = null;
+    abrirConvPorId(id);
   }
 
   function reportarConversacion() {

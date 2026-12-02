@@ -355,7 +355,7 @@
         <span></span>
         <button type="button" class="btn-next" onclick="avanzarDesdeTipo()">Siguiente →</button>
       </div>
-      <p class="login-link">¿Ya tenés cuenta? <a href="buscARTE_login.html">Ingresá acá</a></p>
+      <p class="login-link">¿Ya tenés cuenta? <a href="buscARTE_login.html" data-auth-return="carry">Ingresá acá</a></p>
       <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
     </div>
 
@@ -430,7 +430,7 @@
         <button type="button" class="btn-back" onclick="goStep('tipo')">← Atrás</button>
         <button type="button" class="btn-next" id="btn-desde-cuenta" onclick="avanzarDesdeCuenta()">Siguiente →</button>
       </div>
-      <p class="login-link">¿Ya tenés cuenta? <a href="buscARTE_login.html">Ingresá acá</a></p>
+      <p class="login-link">¿Ya tenés cuenta? <a href="buscARTE_login.html" data-auth-return="carry">Ingresá acá</a></p>
     </div>
 
     <!-- ─── STEP RUBRO: Elegí tu rubro (solo artistas) ─── -->
@@ -1256,7 +1256,7 @@ async function crearPerfil(btn) {
       const errText = data?.error || data?.message || JSON.stringify(data || {});
       if (String(errText).toLowerCase().includes('duplicate') || String(errText).toLowerCase().includes('unique') || String(errText).toLowerCase().includes('ya existe')) {
         alert('Ese email ya está registrado. ¿Querés ingresar?');
-        window.location.href = 'buscARTE_login.html';
+        window.location.href = ingresoTrasRegistro();
       } else {
         alert('Hubo un error al guardar tu perfil. Intentá de nuevo.');
         console.error('Registro error:', errText);
@@ -1368,7 +1368,7 @@ async function crearNegocio(btn) {
       const errText = data?.error || data?.message || '';
       if (String(errText).toLowerCase().includes('duplicate') || String(errText).toLowerCase().includes('ya existe')) {
         alert('Ese email ya está registrado. ¿Querés ingresar?');
-        window.location.href = 'buscARTE_login.html';
+        window.location.href = ingresoTrasRegistro();
       } else {
         alert('Hubo un error. Intentá de nuevo.');
         resetCaptcha('hcaptcha-box');
@@ -1451,7 +1451,7 @@ async function crearVisitante(btn) {
       const errText = data?.error || data?.message || '';
       if (String(errText).toLowerCase().includes('duplicate') || String(errText).toLowerCase().includes('ya existe')) {
         alert('Ese email ya está registrado. ¿Querés ingresar?');
-        window.location.href = 'buscARTE_login.html';
+        window.location.href = ingresoTrasRegistro();
         return;
       }
       alert('Hubo un error al crear tu cuenta. Intentá de nuevo.');
@@ -1569,13 +1569,16 @@ function guardarSesionRegistro(id, nombre, tipo, rubro = '', referentes = '', ge
   }
 }
 
+function ingresoTrasRegistro() {
+  return window.BuscARTESesion.authLink('buscARTE_login.html', window.BuscARTESesion.requestedReturn());
+}
 function mostrarRegistroSinSesion() {
   // The server already created the account: offer login instead of another POST.
   document.getElementById('exito-icon').textContent = '✓';
   document.getElementById('exito-sub').textContent = 'Tu cuenta fue creada. Este navegador no pudo mantener el ingreso: entrá con tu email y contraseña. No hace falta registrarte de nuevo.';
   const button = document.getElementById('exito-btn');
   button.textContent = 'Ingresar a mi cuenta →';
-  button.href = 'buscARTE_login.html';
+  button.href = ingresoTrasRegistro();
   document.getElementById('exito-completar-panel').hidden = true;
   goStep('exito');
 }
@@ -1584,7 +1587,7 @@ function mostrarRegistroNoConfirmado() {
   document.getElementById('exito-icon').textContent = '…';
   document.getElementById('exito-sub').textContent = 'No pudimos confirmar si se creó tu cuenta. Intentá ingresar con tu email antes de crearla otra vez, para evitar repetir el registro.';
   const button = document.getElementById('exito-btn');
-  button.textContent = 'Intentar ingresar →'; button.href = 'buscARTE_login.html';
+  button.textContent = 'Intentar ingresar →'; button.href = ingresoTrasRegistro();
   document.getElementById('exito-completar-panel').hidden = true;
   goStep('exito');
 }
@@ -1628,6 +1631,13 @@ function personalizarExito() {
     subEl.textContent = `Tu cuenta y tu perfil inicial ya están creados. Empezá a buscar ${rubroLabel} o completá tu presentación a tu ritmo.`;
     btnEl.textContent = 'Empezar a explorar →';
     btnEl.href = 'buscARTE_busqueda.html?rubro=' + encodeURIComponent(rubroSeleccionado);
+  }
+  const destination = window.BuscARTESesion.requestedReturn();
+  if (destination) {
+    btnEl.href = '/' + destination;
+    btnEl.textContent = destination.startsWith('buscARTE_perfil_publico.html') ? 'Volver al perfil →'
+      : destination.startsWith('buscARTE_anuncio_detalle.html') ? 'Volver al anuncio →' : 'Continuar →';
+    subEl.textContent = 'Tu cuenta está lista. Podés volver a donde estabas.';
   }
 }
 

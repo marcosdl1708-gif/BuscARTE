@@ -29,6 +29,34 @@
     return !!document.getElementById('save-bar')?.classList.contains('visible');
   }
   function returnUrl() { return (currentPage() || 'index.html') + location.search + location.hash; }
+  function safeReturn(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const url = new URL(value.trim(), location.origin);
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin !== location.origin || url.username || url.password) return '';
+      const key = url.pathname.replace(/\/$/, '').replace(/\.html$/i, '').toLowerCase();
+      const page = url.pathname === '/' ? 'index.html' : pagePaths.get(key);
+      if (!page || page === 'buscARTE_login.html' || page === 'buscARTE_registro.html') return '';
+      return page + url.search + url.hash;
+    } catch (_) { return ''; }
+  }
+  function requestedReturn() {
+    const params = new URLSearchParams(location.search);
+    return safeReturn(params.get('redirect') || params.get('next'));
+  }
+  function authLink(page, destination) {
+    const next = safeReturn(destination);
+    const base = location.pathname.endsWith('/') ? '/' + page : page;
+    return next ? base + '?next=' + encodeURIComponent(next) : base;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const link of document.querySelectorAll('a[data-auth-return]')) {
+      const kind = link.dataset.authReturn;
+      const destination = kind === 'carry' ? requestedReturn()
+        : location.pathname + location.search + (kind === 'contact' ? '#contact-card' : '');
+      link.href = authLink(link.getAttribute('href'), destination);
+    }
+  });
   function signInUrl(reason) {
     return 'buscARTE_login.html?session=' + encodeURIComponent(reason || 'expired') + '&redirect=' + encodeURIComponent(returnUrl());
   }
@@ -249,7 +277,7 @@
     if(!['GET','HEAD'].includes(method))await presentTerms(response,authRoute==='/rest/v1/rpc/registrar_usuario',actor);
     return response;
   };
-  window.BuscARTESesion = Object.freeze({ ready, require:requireUser, refresh, logout, get user() { return user; }, get status() { return status; } });
+  window.BuscARTESesion = Object.freeze({ ready, require:requireUser, refresh, logout, safeReturn, requestedReturn, authLink, get user() { return user; }, get status() { return status; } });
   document.addEventListener('DOMContentLoaded', projectNavigation);
   window.addEventListener('focus', () => { if (status !== 'pending' && !logoutPending) refresh(); });
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });

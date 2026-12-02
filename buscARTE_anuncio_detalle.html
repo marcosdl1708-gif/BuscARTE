@@ -2,6 +2,7 @@
 <html lang="es" data-ba-design="a2">
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
+<script src="/assets/js/envio-mensajes.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
 <meta charset="UTF-8">
@@ -456,8 +457,8 @@
   <a href="buscARTE_anuncios.html" class="nav-back">← Volver al tablón</a>
   <div class="nav-right">
       <div class="nav-guest" id="nav-guest">
-      <a href="buscARTE_login.html" class="btn-ghost">Ingresar</a>
-      <a href="buscARTE_registro.html" class="btn-neon">Registrarse</a>
+      <a href="buscARTE_login.html" data-auth-return="page" class="btn-ghost">Ingresar</a>
+      <a href="buscARTE_registro.html" data-auth-return="page" class="btn-neon">Registrarse</a>
     </div>
     <div class="nav-user" id="nav-user" style="display:none">
       <div class="nav-avatar-wrap" onclick="toggleUserMenu()" id="nav-avatar-btn">
@@ -1105,8 +1106,8 @@
          <button class="btn-send" ${tipo === 'jam' ? 'id="btn-confirmar-asistencia" onclick="confirmarAsistencia(this)"' : 'onclick="sendMsg(this)"'} data-anuncio-id="${escapeAttr(id)}" data-para-id="${escapeAttr(a.user_id || '')}">${btnText}</button>
          ${tipo === 'jam' ? '<div class="attendance-status" data-asistencia-status role="status" aria-live="polite"></div>' : ''}`
       : `<div class="detail-note"><strong>El anuncio es público.</strong><br>Para responder, consultar o apuntarte necesitás una cuenta gratis.</div>
-         <a class="btn-send" href="buscARTE_login.html?next=${encodeURIComponent(location.pathname + location.search)}" style="display:block;text-align:center;text-decoration:none">Ingresar para responder →</a>
-         <a class="btn-secondary-action" href="buscARTE_registro.html">Crear cuenta gratis</a>`
+         <a class="btn-send" href="${window.BuscARTESesion.authLink('buscARTE_login.html', location.pathname + location.search + '#contact-card')}" style="display:block;text-align:center;text-decoration:none">Ingresar para responder →</a>
+         <a class="btn-secondary-action" href="${window.BuscARTESesion.authLink('buscARTE_registro.html', location.pathname + location.search + '#contact-card')}">Crear cuenta gratis</a>`
 
     return `<div class="sidebar-card is-contact contact-anchor-offset" id="contact-card">
       <div class="sidebar-card-title">${escapeHtml(title)}</div>
@@ -1599,6 +1600,7 @@
       const loadingEl = document.getElementById('loading-state')
       if (loadingEl) loadingEl.style.display = 'none'
       renderAnuncio(a, autor, id)
+      if (location.hash === '#contact-card') focusContact()
       cargarReacciones(id)
     } catch(e) {
       mostrarError('Error al cargar el anuncio.')
@@ -1617,6 +1619,7 @@
 
   async function sendMsg(btn, desdeAsistencia = false) {
     const ta = btn.previousElementSibling
+    const original = ta?.value
     const texto = ta?.value?.trim()
     if (!texto) { ta?.focus(); return }
 
@@ -1641,55 +1644,21 @@
     btn.disabled = true
 
     try {
-      const miIdQ = encodeURIComponent(miId)
-      const paraIdQ = encodeURIComponent(paraId)
-      const convRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/conversaciones?or=(and(user1_id.eq.${miIdQ},user2_id.eq.${paraIdQ}),and(user1_id.eq.${paraIdQ},user2_id.eq.${miIdQ}))`,
-        { headers: hdrs }
-      )
-      if (!convRes.ok) throw new Error(await convRes.text())
-      let convs = await convRes.json()
-      let convId
-
-      if (Array.isArray(convs) && convs.length) {
-        convId = convs[0].id
-      } else {
-        const nueva = await fetch(`${SUPABASE_URL}/rest/v1/conversaciones`, {
-          method: 'POST',
-          headers: { ...hdrs, 'Prefer': 'return=representation' },
-          body: JSON.stringify({ user1_id: dbId(miId), user2_id: dbId(paraId), anuncio_id: dbId(anuncioId), ultimo_mensaje: texto })
-        })
-        if (!nueva.ok) throw new Error(await nueva.text())
-        const nuevaJson = await nueva.json()
-        convId = Array.isArray(nuevaJson) && nuevaJson[0] ? nuevaJson[0].id : null
-      }
-
-      if (desdeAsistencia && (localStorage.getItem('ba_user_id') !== miId || localStorage.getItem('ba_logged') !== '1')) throw new Error('Cambió la cuenta')
-      const msgRes = await fetch(`${SUPABASE_URL}/rest/v1/mensajes`, {
-        method: 'POST',
-        headers: { ...hdrs, 'Prefer': 'return=minimal' },
-        body: JSON.stringify({ de_user_id: dbId(miId), para_user_id: dbId(paraId), anuncio_id: dbId(anuncioId), contenido: texto })
+      if (localStorage.getItem('ba_user_id') !== miId || (desdeAsistencia && localStorage.getItem('ba_logged') !== '1')) throw new Error('Cambió la cuenta')
+      const msgRes = await window.BuscARTEEnvios.enviar(`${SUPABASE_URL}/rest/v1/mensajes`, hdrs, {
+        de_user_id: dbId(miId), para_user_id: dbId(paraId), anuncio_id: dbId(anuncioId), contenido: texto
       })
-      if (!msgRes.ok) throw new Error(await msgRes.text())
-
+      if (!msgRes.ok) throw new Error('No se pudo confirmar el mensaje')
       try { window.MetaAds?.trackOnce('Contact', {
         content_type: 'artistic_ad'
       }, `contact-ad:${anuncioId}`) } catch(e) {}
 
-      if (convId) {
-        fetch(`${SUPABASE_URL}/rest/v1/conversaciones?id=eq.${encodeURIComponent(convId)}`, {
-          method: 'PATCH',
-          headers: { ...hdrs, 'Prefer': 'return=minimal' },
-          body: JSON.stringify({ ultimo_mensaje: texto, updated_at: new Date().toISOString(), anuncio_id: dbId(anuncioId) })
-        }).catch(()=>{})
-      }
-
       // El servidor notifica después de persistir el mensaje y sin exponer emails.
 
-      if (desdeAsistencia) { ta.value = ''; return true }
+      if (desdeAsistencia) { if (ta.value === original) ta.value = ''; return true }
       btn.textContent = '✓ Enviado'
       btn.style.background = '#a8c832'
-      ta.value = ''
+      if (ta.value === original) ta.value = ''
       setTimeout(() => {
         btn.textContent = 'Ver en mensajes →'
         btn.style.background = ''
@@ -1699,7 +1668,7 @@
     } catch(e) {
       console.error('Error enviando mensaje:', e)
       if (desdeAsistencia) return false
-      alert('No se pudo enviar el mensaje. Intentá de nuevo.')
+      alert('No pudimos confirmar el envío. Conservamos tu mensaje para reintentar.')
       btn.textContent = ACTION_BTNS[normalizarTipo(document.querySelector('.anuncio-tipo-badge')?.textContent)] || 'Enviar mensaje →'
       btn.disabled = false
     }

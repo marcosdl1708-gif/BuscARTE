@@ -41,6 +41,7 @@
   "assets/js/inicio-sesion.js",
   "assets/js/menu-cuenta.js",
   "assets/js/mensajes-lectura.js",
+  "assets/js/envio-mensajes.js",
   "assets/js/sesion-segura.js",
   "assets/js/disciplinas.js",
   "assets/js/email-preferencias.js",

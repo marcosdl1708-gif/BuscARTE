@@ -261,17 +261,30 @@ async function write(table, route, request, user, context) {
     return fail(405);
   }
   if(table==='mensajes') {
-    if(request.method!=='POST' || !only(payload,['de_user_id','para_user_id','anuncio_id','contenido']) || !same(payload.de_user_id,user) || !id(payload.para_user_id) || same(payload.para_user_id,user) || !str(payload.contenido,8000) || !payload.contenido.trim() || !await profileExists(payload.para_user_id))return fail(403);
+    if(request.method!=='POST' || !only(payload,['de_user_id','para_user_id','anuncio_id','contenido','request_id','conversacion_id']) || !same(payload.de_user_id,user) || !id(payload.para_user_id) || same(payload.para_user_id,user) || !str(payload.contenido,8000) || !payload.contenido.trim() || !await profileExists(payload.para_user_id))return fail(403);
+    const keyed=Object.hasOwn(payload,'request_id');
+    if(keyed && (typeof payload.request_id!=='string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.request_id)))return fail(400);
+    if(payload.conversacion_id!==undefined && (!keyed || !id(payload.conversacion_id)))return fail(400);
     await assertCanCommunicate(uid,payload.para_user_id);
     if(!await rate(request,'message',30,60))return fail(429);
     if(payload.anuncio_id) { const ad=await adExists(payload.anuncio_id);if(!ad || (id(ad.user_id)!==uid && id(ad.user_id)!==id(payload.para_user_id)))return fail(403); }
-    const result=await backend('/rest/v1/mensajes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({de_user_id:uid,para_user_id:id(payload.para_user_id),anuncio_id:payload.anuncio_id?id(payload.anuncio_id):null,contenido:payload.contenido.trim()})});
+    const destino=id(payload.para_user_id), anuncio=payload.anuncio_id?id(payload.anuncio_id):null, contenido=payload.contenido.trim();
+    const path=keyed?'/rest/v1/rpc/enviar_mensaje_web':'/rest/v1/mensajes';
+    const body=keyed
+      ? {p_actor:uid,p_destino:destino,p_anuncio:anuncio,p_contenido:contenido,p_conversacion:id(payload.conversacion_id)||null,p_request:payload.request_id}
+      : {de_user_id:uid,para_user_id:destino,anuncio_id:anuncio,contenido};
+    const result=await backend(path,{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
     if(!result.ok) {
       const terms=await termsBackendError(result);if(terms)return termsFailure(terms);
       const blocked=await moderationBackendError(result);if(blocked)return moderationFailure(blocked);
+      if(keyed && (await result.clone().json().catch(()=>null))?.code==='22023')return fail(400);
       return fail(502);
     }
-    const saved=await result.json(); if(!Array.isArray(saved)||saved.length!==1||!id(saved[0].id))return fail(502);
+    const confirmed=await result.json();
+    if(keyed && (!id(confirmed?.id) || typeof confirmed.nuevo!=='boolean'))return fail(502);
+    const saved=keyed?[{id:confirmed.id}]:confirmed;
+    if(!Array.isArray(saved)||saved.length!==1||!id(saved[0].id))return fail(502);
+    if(keyed && !confirmed.nuevo)return json(200,saved);
     const task=(async()=>{const [recipient]=await backendJson('/rest/v1/perfiles?id=eq.'+id(payload.para_user_id)+'&select=email,nombre&limit=1');if(recipient?.email)await notify('mensaje',recipient.email,{remitente:user.nombre||'Una persona de buscARTE',preview:payload.contenido.slice(0,120)},{perfilId:payload.para_user_id,eventKey:'message:'+saved[0].id});})().catch(()=>{});
     if(context?.waitUntil)context.waitUntil(task);else await task;
     return json(201,saved);
