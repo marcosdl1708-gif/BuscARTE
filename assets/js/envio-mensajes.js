@@ -29,8 +29,6 @@
     if (respuesta.ok && leer(clave) === intento) {
       pendientes.delete(clave);
       try { sessionStorage.removeItem(clave); } catch {}
-      // The optional device prompt must never change the result of a confirmed send.
-      try { window.BuscARTEAvisos?.sent(mensaje.de_user_id); } catch {}
     }
     return respuesta;
   }

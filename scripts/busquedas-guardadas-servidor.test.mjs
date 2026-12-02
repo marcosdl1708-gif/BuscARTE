@@ -20,7 +20,10 @@ test('la sesión vincula lectura y escritura a una cuenta y al piloto',async t=>
   const ok=obj=>Response.json(obj);
   if(u.pathname.endsWith('/sesiones_web'))return ok([{perfil_id:1,password_fingerprint:createHash('sha256').update('fixture').digest('hex')}]);
   if(u.pathname.endsWith('/perfiles'))return ok([{id:1,baneado:false,password:'fixture'}]);
-  if(u.pathname.endsWith('/push_enabled'))return ok(enabled);
+  if(u.pathname.endsWith('/push_enabled')){
+    assert.deepEqual(data,{p_actor:'1',p_channel:'digest'},'preserva el acceso de las cuentas del piloto original');
+    return ok(enabled);
+  }
   if(u.pathname.endsWith('/busquedas_guardadas'))return ok([]);
   if(u.pathname.endsWith('/busqueda_coincidencias'))return ok([]);
   if(u.pathname.endsWith('/busqueda_guardar'))return ok(12);

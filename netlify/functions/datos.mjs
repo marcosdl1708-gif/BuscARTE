@@ -1,4 +1,4 @@
-import { backend, backendJson, trustedOrigin, sessionUser, startSession, clearCookie, readJson, readBytes, json, id, object, rate, notify } from '../lib/session.mjs';
+import { backend, backendJson, trustedOrigin, sessionUser, startSession, clearCookie, activityCookie, readJson, readBytes, json, id, object, rate, notify } from '../lib/session.mjs';
 import { RUBROS, DETAIL_FIELDS, belongsTo, projectProfile, detailObject } from '../lib/disciplinas.mjs';
 import { assertCanCommunicate, ModerationError, moderationFailure, moderationBackendError } from '../lib/moderacion.mjs';
 import { TERMS_VERSION, TermsError, assertTermsAccepted, termsFailure, termsBackendError } from '../lib/condiciones.mjs';
@@ -153,14 +153,16 @@ async function authRpc(name, request, context) {
     } catch { console.warn('Email preferences unavailable'); }
   }
   let session;
-  try { session=await startSession(user.id); }
+  try { session=await startSession(user.id,request); }
   catch(error) { if(name==='registrar_usuario')return json(200,{...user,session_pending:true});throw error; }
   if(name==='registrar_usuario') {
     const task=notify('bienvenida',session.user.email,{nombre:session.user.nombre},{perfilId:session.user.id}).catch(()=>{});
     if(context?.waitUntil)context.waitUntil(task);else await task;
   }
   // The legacy response shape remains intact; cookie is the only authority.
-  return json(200,{...user,disciplinas:session.user.disciplinas??null,perfil_revision:session.user.perfil_revision},{'Set-Cookie':session.cookie});
+  const response=json(200,{...user,disciplinas:session.user.disciplinas??null,perfil_revision:session.user.perfil_revision},{'Set-Cookie':session.cookie});
+  if(session.clearActivity)response.headers.append('Set-Cookie',activityCookie());
+  return response;
 }
 async function storage(request, route, user) {
   if(request.method!=='POST')return fail(405);

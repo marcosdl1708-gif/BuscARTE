@@ -11,7 +11,7 @@ function mockApi() {
  const original=window.fetch.bind(window);window.__searchCalls=[];
  window.fetch=(input,opts={})=>{
   const url=new URL(input.url||input,location.href);
-  if(url.pathname==='/.netlify/functions/avisos')return Promise.resolve(Response.json({userId:'1',available:{messages:false,digest:false},enabled:{messages:false,digest:false}}));
+  if(url.pathname==='/.netlify/functions/avisos')return Promise.resolve(Response.json({userId:'1',available:{messages:false,activity:false},enabled:{messages:false,activity:false}}));
   if(url.pathname!=='/.netlify/functions/busquedas-guardadas')return original(input,opts);
   window.__searchCalls.push(opts);
   let searches=JSON.parse(sessionStorage.getItem('saved-test')||'[]');
@@ -38,6 +38,7 @@ for(const [pageFile,kind] of [['buscARTE_busqueda.html','perfiles'],['buscARTE_a
   await form.getByRole('button',{name:'Guardar',exact:true}).click();
   await entry.getByRole('link',{name:'Ver en Guardados'}).click();
   const box=page.locator('#busquedas');await box.getByRole('link',{name:'Nueva coincidencia'}).waitFor();
+  assert.equal(await box.locator('[data-ba-avisos]').count(),0);
   assert.match(await box.locator('[data-saved-list]').innerText(),/Bajo · Rosario/);
   const expected=kind==='perfiles'?'perfil_publico':'anuncio_detalle';
   assert.equal(await box.getByRole('link',{name:'Nueva coincidencia'}).getAttribute('href'),'/buscARTE_'+expected+'.html?id=21');

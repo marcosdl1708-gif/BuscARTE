@@ -2,6 +2,8 @@
 <html lang="es" data-ba-design="a2">
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
+<link rel="stylesheet" href="/assets/css/avisos-dispositivo.css">
+<script defer src="/assets/js/avisos-dispositivo.js"></script>
   <script src="/assets/js/disciplinas.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -308,7 +310,7 @@
         <p class="hero-desc">Cómo manejamos la información que cargás en buscARTE, qué partes son públicas, qué derechos tenés sobre tus datos y cómo podés editar o eliminar tu cuenta.</p>
         <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
         <div class="meta-row">
-          <span class="meta-chip neon">Última actualización: octubre 2026</span>
+          <span class="meta-chip neon">Actualizada en diciembre de 2026</span>
           <span class="meta-chip">buscARTE.com.ar</span>
           <span class="meta-chip">Argentina</span>
         </div>
@@ -394,9 +396,12 @@
 
       <section id="mensajes">
         <h2>Mensajes y notificaciones</h2>
-        <p>Si la opción está disponible para tu cuenta, podés activar los avisos de mensajes en Android. BuscARTE te pide permiso y vincula la dirección de entrega y las claves de la suscripción con tu cuenta y la sesión de ese dispositivo. El servicio de notificaciones de tu navegador transporta el aviso cifrado. En la pantalla se muestra un aviso genérico. Para leer el mensaje tenés que abrir la conversación con tu cuenta.</p>
-        <p>Desde Mensajes podés desactivar los avisos de ese dispositivo o silenciar una conversación. También podés revocar el permiso en el navegador o en Android. Cuando cerrás sesión en BuscARTE, esa sesión deja de recibir avisos.</p>
-        <p>Si guardás una búsqueda, conservamos en tu cuenta los criterios que elegiste, como rubro, rol y zona, para mostrarte coincidencias nuevas. Podés quitarla en Guardados. Ahí también podés activar o desactivar por separado el resumen quincenal en ese dispositivo. Sólo se prepara un resumen cuando hay coincidencias nuevas. Tus búsquedas guardadas son privadas y elegir este aviso es independiente de tus preferencias de correo.</p>
+        <p>Cuando entrás a la app de Android con una cuenta habilitada, podés elegir recibir los avisos de BuscARTE en ese celular. Una misma activación incluye los mensajes privados y un aviso de novedades o un recordatorio para volver a la app cada quince días. Podés seguir usando BuscARTE si elegís «Ahora no».</p>
+        <p>El aviso periódico puede invitarte a ver anuncios recientes, completar tu perfil o explorar artistas. También puede llegar cuando no hubo publicaciones nuevas o no guardaste ninguna búsqueda. Usamos las publicaciones disponibles y, cuando corresponde, los datos de tu perfil para elegir la invitación.</p>
+        <p>Para enviar avisos vinculamos la dirección de entrega y las claves de la suscripción con tu cuenta y la sesión de ese dispositivo. El servicio de notificaciones de tu navegador transporta el aviso cifrado. Un aviso de mensaje muestra un texto genérico. Para leer el mensaje tenés que abrir la conversación con tu cuenta.</p>
+        <p>En Mi perfil, en «Avisos en este celular», podés cambiar cada tipo de aviso por separado. También podés silenciar una conversación desde Mensajes o revocar el permiso en Android o en el navegador. Si la sesión vence por el paso del tiempo, el dispositivo puede seguir recibiendo una invitación general a explorar artistas. Para comprobar ese permiso y permitirte darlo de baja, guardamos en ese dispositivo una cookie protegida (<code>__Host-ba_activity</code>) que dura hasta un año. En el servidor se conserva su huella junto con la dirección de entrega y la preferencia. También podés desactivar los recordatorios desde esta página o desde Ingresar cuando la sesión haya vencido. Los mensajes privados y las sugerencias basadas en tu perfil requieren una sesión vigente. Cuando cerrás sesión o cambiás de cuenta en ese dispositivo, los avisos de la cuenta anterior dejan de llegar. Tus preferencias de correo se eligen por separado.</p>
+        <div data-ba-avisos="public-activity" hidden></div>
+        <p>Si guardás una búsqueda, conservamos los criterios que elegiste, como rubro, rol y zona, para mostrarte coincidencias nuevas en Guardados. Tus búsquedas son privadas y podés quitarlas allí.</p>
         <p>Los mensajes entre usuarios no se muestran públicamente. Podemos usar el contenido mínimo necesario, como una vista previa, para notificar al destinatario que recibió un mensaje.</p>
         <p>Los emails transaccionales se usan para mensajes, recuperación de contraseña, bienvenida y actividad relevante de la cuenta. Desde Configurar perfil o los enlaces de baja podés gestionar los recordatorios de perfil y, por separado, las novedades de marketing. El seguimiento del perfil puede continuar cada catorce días mientras siga incompleto, hasta que lo completes o lo canceles. Las novedades permiten elegir frecuencia mensual o cada quince días y requieren una elección opcional: aceptar los Términos de uso no te suscribe. Las preferencias mensuales existentes conservan ese límite hasta que la persona elija cambiarlo.</p>
         <p>Los enlaces propios de algunos correos pueden registrar que se hizo clic y qué comunicación lo originó, para medir su utilidad y evitar recordatorios innecesarios. Los datos técnicos del envío y su resultado también pueden ser procesados por el proveedor de correo.</p>

@@ -11,7 +11,7 @@ function snapshot() {
     .map(file => [file, fs.readFileSync(path.join(root, file))]));
 }
 async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_busqueda.html', width = 390,
-  height = 844, user = null, profiles = [], api, init, historyState, storageUnavailable = false } = {}) {
+  height = 844, user = null, profiles = [], availablePush = {}, api, init, historyState, storageUnavailable = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 901,
     hasTouch: width < 901, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const state = { user: clone(user), profiles: clone(profiles), calls: [], unexpected: [], errors: [], consoleErrors: [] };
@@ -50,7 +50,9 @@ async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_b
       return state.user ? reply({enabled:false}) : reply({code:'SESSION_REQUIRED'},401);
     }
     if (url.origin === origin && url.pathname === '/.netlify/functions/avisos' && method === 'POST' && request.postDataJSON()?.action === 'status') {
-      return state.user ? reply({userId:String(state.user.id),available:{messages:false,digest:false},enabled:{messages:false,digest:false},muted:false}) : reply({code:'SESSION_REQUIRED'},401);
+      const channels = { messages:false, activity:false, digest:false };
+      return state.user ? reply({userId:String(state.user.id), available:{...channels, ...availablePush},
+        enabled:channels, declined:channels, muted:false}) : reply({code:'SESSION_REQUIRED'},401);
     }
     if (url.origin === origin && url.pathname === '/.netlify/functions/datos') {
       const raw = url.searchParams.get('path');

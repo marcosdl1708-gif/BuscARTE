@@ -153,7 +153,7 @@
       if(section) {
         const first=section.hidden;
         section.hidden=!ready;
-        if(ready){render(data);section.querySelector('[data-saved-status]').textContent='';window.BuscARTEAvisos?.refresh?.();
+        if(ready){render(data);section.querySelector('[data-saved-status]').textContent='';
           if(first && location.hash==='#busquedas')section.scrollIntoView({block:'start'});}
       }
     } catch {

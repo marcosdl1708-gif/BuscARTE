@@ -3,6 +3,7 @@ import { normalizeDisciplines } from './disciplinas.mjs';
 
 const ORIGINS = new Set(['https://buscarte.com.ar', 'https://www.buscarte.com.ar']);
 const COOKIE = '__Host-ba_session';
+const ACTIVITY_COOKIE = '__Host-ba_activity';
 const AGE = 30 * 24 * 60 * 60;
 export const environment = name => globalThis.Netlify?.env?.get(name) || process.env[name] || '';
 export const userFields = 'id,nombre,email,tipo_cuenta,rubro,referentes,generos,baneado,disciplinas,perfil_revision';
@@ -51,19 +52,54 @@ export async function backendJson(path, options = {}) {
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
-function sessionToken(request) {
-  const parts = (request.headers.get('cookie') || '').split(';').map(part => part.trim()).filter(part => part.startsWith(COOKIE + '='));
+function cookieToken(request,name=COOKIE) {
+  const parts = (request?.headers.get('cookie') || '').split(';').map(part => part.trim()).filter(part => part.startsWith(name + '='));
   if (parts.length !== 1) return '';
-  const token = parts[0].slice(COOKIE.length + 1);
+  const token = parts[0].slice(name.length + 1);
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : '';
 }
 export function sessionFingerprint(request) {
-  const token=sessionToken(request);
+  const token=cookieToken(request);
   return token ? hash(token) : '';
 }
 export const clearCookie = () => COOKIE + '=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
+export const activityCookie = (token='') => ACTIVITY_COOKIE+'='+token+'; Path=/; Max-Age='+(token?365*86400:0)+'; Secure; HttpOnly; SameSite=Lax';
+export function activityFingerprint(request) {
+  const token=cookieToken(request,ACTIVITY_COOKIE);
+  return token?hash(token):null;
+}
+// The 256-bit random session secret is never reused as an installation token.
+// Domain separation and the endpoint make simultaneous consent retries agree.
+export function activityToken(request,endpoint) {
+  const token=cookieToken(request);
+  return token?createHmac('sha256',token).update('buscarte:activity-installation:v1:'+endpoint).digest('base64url'):'';
+}
+async function changeActivityLogin(request,newSession) {
+  const grant=activityFingerprint(request);
+  const previous=sessionFingerprint(request)||null;
+  if(!grant && (!previous || !newSession))return false;
+  try {
+    const retained=await backendJson('/rest/v1/rpc/push_installation_login',{
+      method:'POST',body:JSON.stringify({p_grant:grant,p_new_session:newSession,p_previous_session:previous})
+    });
+    return !!grant && retained!==true;
+  } catch {
+    // If the dedicated RPC fails, revoke this exact installation with the
+    // existing backend. Do not report a successful logout on a failed revoke.
+    if(grant) {
+      const removed=await backend('/rest/v1/push_devices?activity_grant=eq.'+grant,{method:'DELETE'});
+      if(!removed.ok)throw new Error('installation revocation');
+    }
+    if(previous && newSession) {
+      await backend('/rest/v1/sesiones_web?token_hash=eq.'+previous,{method:'DELETE'}).then(response=>{
+        if(!response.ok)throw new Error('session revocation');
+      });
+    }
+    return !!grant;
+  }
+}
 export async function sessionUser(request) {
-  const token = sessionToken(request);
+  const token = cookieToken(request);
   if (!token) return null;
   const rows = await backendJson('/rest/v1/sesiones_web?token_hash=eq.' + hash(token) + '&expires_at=gt.' + encodeURIComponent(new Date().toISOString()) + '&select=perfil_id,password_fingerprint&limit=1');
   if (!Array.isArray(rows) || rows.length !== 1 || !id(rows[0].perfil_id)) return null;
@@ -74,17 +110,19 @@ export async function sessionUser(request) {
   if(user.tipo_cuenta==='artista' && user.disciplinas!=null)user.disciplinas=normalizeDisciplines(user.disciplinas,user.rubro);
   return user;
 }
-export async function startSession(profileId) {
+export async function startSession(profileId,request) {
   const rows = await backendJson('/rest/v1/perfiles?id=eq.' + id(profileId) + '&select=' + userFields + ',password&limit=1');
   if (!Array.isArray(rows) || rows.length !== 1 || rows[0].baneado === true || !rows[0].password) throw new Error('identity');
   const token = randomBytes(32).toString('base64url');
   await backendJson('/rest/v1/sesiones_web', { method: 'POST', body: JSON.stringify({ token_hash: hash(token), perfil_id: rows[0].id, password_fingerprint: hash(rows[0].password), expires_at: new Date(Date.now() + AGE * 1000).toISOString() }) });
   delete rows[0].password;
   if(rows[0].tipo_cuenta==='artista' && rows[0].disciplinas!=null)rows[0].disciplinas=normalizeDisciplines(rows[0].disciplinas,rows[0].rubro);
-  return { user: rows[0], cookie: COOKIE + '=' + token + '; Path=/; Max-Age=' + AGE + '; Secure; HttpOnly; SameSite=Lax' };
+  const clearActivity=await changeActivityLogin(request,hash(token));
+  return { user: rows[0], clearActivity, cookie: COOKIE + '=' + token + '; Path=/; Max-Age=' + AGE + '; Secure; HttpOnly; SameSite=Lax' };
 }
 export async function endSession(request) {
-  const token = sessionToken(request);
+  const token = cookieToken(request);
+  await changeActivityLogin(request,null);
   if (token) await backend('/rest/v1/sesiones_web?token_hash=eq.' + hash(token), { method: 'DELETE' }).then(response => { if (!response.ok) throw new Error('backend'); });
 }
 export async function readBytes(request, maximum = 32768) {

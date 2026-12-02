@@ -53,7 +53,7 @@ export function validSubscription(input) {
 }
 async function deliver(subscription,payload,config,signal) {
   const topic=createHash('sha256').update([payload.kind,payload.accountId,payload.conversationId||''].join(':')).digest('base64url').slice(0,32);
-  const ttl=payload.kind==='digest'?86400:3600;
+  const ttl=payload.kind==='messages'?3600:86400;
   const req=generateRequestDetails(subscription,JSON.stringify(payload),{
     vapidDetails:config,TTL:ttl,urgency:payload.kind==='messages'?'high':'normal',topic
   });
@@ -63,6 +63,15 @@ async function deliver(subscription,payload,config,signal) {
   await response.body?.cancel();
   return {status:response.status,retryAfter:retry};
 }
+function validPayload(payload) {
+  if (!payload || typeof payload!=='object') return false;
+  const fields=Object.keys(payload).length;
+  if (payload.kind==='activity_public') return fields===2 && payload.variant==='explore';
+  const validId=value=>typeof value==='string' && /^[1-9]\d{0,14}$/.test(value);
+  if (fields!==3 || !validId(payload.accountId)) return false;
+  if (payload.kind==='messages') return validId(payload.conversationId);
+  return payload.kind==='activity' && ['news','profile','explore'].includes(payload.variant);
+}
 export async function dispatchPush({message=null,limit=4,config=pushConfig(),rpc=pushRpc,transport=deliver,signal=AbortSignal.timeout(6500)}={}) {
   if (!config) return;
   for (let i=0;i<limit && !signal.aborted;i++) {
@@ -70,7 +79,10 @@ export async function dispatchPush({message=null,limit=4,config=pushConfig(),rpc
     if (!job) break;
     const sub=validSubscription(job.subscription);
     let outcome='gone', retry=60*Math.max(1,Number(job.attempt)||1);
-    if (sub) {
+    if (!validPayload(job.payload)) {
+      // Also rejects legacy digests and account fields in a public reminder.
+      outcome='failed';
+    } else if (sub) {
       try {
         const result=await transport(sub,job.payload,config,signal);
         if (result.status===404 || result.status===410) outcome='gone';
@@ -91,7 +103,7 @@ export async function scheduledPush() {
   // This runs concurrently with the existing mail and cleanup tasks inside
   // a 30-second scheduled invocation. All push I/O shares one wall-clock budget.
   const signal=AbortSignal.timeout(10000);
-  try { await pushRpc('buscarte_planificar_resumenes',{},signal); }
-  catch { console.warn('No se pudo planificar el resumen de búsquedas.'); }
+  try { await pushRpc('push_plan_activity',{},signal); }
+  catch { console.warn('No se pudieron planificar los avisos de actividad.'); }
   await dispatchPush({config,signal});
 }

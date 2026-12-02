@@ -2,6 +2,8 @@
 <html lang="es" data-ba-design="a2">
 <head>
 <script src="/assets/js/sesion-segura.js"></script>
+<link rel="stylesheet" href="/assets/css/avisos-dispositivo.css">
+<script defer src="/assets/js/avisos-dispositivo.js"></script>
 <script src="/assets/js/mensajes-lectura.js" defer></script>
   <script src="/assets/js/disciplinas.js"></script>
 <meta charset="UTF-8">
@@ -972,6 +974,7 @@
     <div class="sidebar-section">
       <div class="sidebar-label">Cuenta</div>
       <a href="buscARTE_perfil_publico.html" class="sidebar-link" id="sidebar-public-link"><span class="icon">👁️</span> Ver perfil público</a>
+      <a href="#avisos-del-celular" class="sidebar-link" onclick="setActive(this)" data-ba-avisos-settings hidden>Avisos en este celular</a>
       <a href="#mail-preferences" class="sidebar-link" onclick="setActive(this)"><span class="icon" aria-hidden="true">✉️</span> Emails de BuscARTE</a>
       <a href="#" class="sidebar-link" onclick="logout()"><span class="icon">↩️</span> Cerrar sesión</a>
       <a href="#peligro" class="sidebar-link" style="color:#ff5555;border-left-color:#3a1111" onclick="setActive(this)"><span class="icon">🗑️</span> Eliminar cuenta</a>
@@ -1376,6 +1379,13 @@
       <p class="hint">💡 Tip: los perfiles con al menos un video reciben 3 veces más mensajes. Vale la pena subir aunque sea uno.</p>
     </div>
 
+
+    <section class="config-section" id="avisos-del-celular" data-ba-avisos-settings hidden aria-labelledby="avisos-del-celular-titulo">
+      <h2 class="section-title" id="avisos-del-celular-titulo">Avisos en este celular</h2>
+      <div data-ba-avisos="general" hidden></div>
+      <div data-ba-avisos="messages" hidden></div>
+      <div data-ba-avisos="activity" hidden></div>
+    </section>
 
     <section class="config-section" id="mail-preferences" aria-labelledby="mail-preferences-title" aria-busy="true">
       <h2 class="section-title" id="mail-preferences-title"><span class="s-icon" aria-hidden="true">✉️</span> Emails de BuscARTE</h2>
