@@ -53,13 +53,21 @@ test('active search can be confirmed, then closed with explicit approval; it sta
   assert.equal(row.created_at, created);
   await done.click();
   const dialog = page.getByRole('dialog', { name:'¿Cerrar esta búsqueda?' });
+  const yes = dialog.getByRole('radio', { name:'Sí', exact:true });
+  const no = dialog.getByRole('radio', { name:'No', exact:true });
+  assert.equal(await yes.isChecked(), false);
+  assert.equal(await no.isChecked(), false);
+  await yes.check();
   await dialog.getByRole('button', { name:'Cancelar' }).click();
   await dialog.waitFor({ state:'hidden' });
   await done.click();
+  assert.equal(await yes.isChecked(), false);
+  await no.check();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state:'hidden' });
   assert.equal(writes.length, 1);
   await done.click();
+  assert.equal(await no.isChecked(), false);
   await dialog.getByRole('button', { name:'Cerrar búsqueda' }).click();
   await card.locator('.estado-resuelto').waitFor();
   assert.equal(await card.getByRole('button', { name:/Sigo buscando|Reactivar|Republicar|Ya lo resolví/ }).count(), 0);
@@ -70,6 +78,71 @@ test('active search can be confirmed, then closed with explicit approval; it sta
   assert.deepEqual(writes, ['confirmar_busqueda','resolver_busqueda'].map(p_accion => ({
     p_anuncio_id:row.id, p_user_id:user.id, p_accion
   })));
+});
+
+for (const [width, answer, value] of [[320,'Sí','si'],[1280,'No','no']]) {
+  test(width + 'px: only the explicitly selected outcome accompanies the close', async t => {
+    const row = ad(22);
+    const { page, writes } = await ownerFixture(t, [row], body => {
+      assert.equal(body.p_resultado, value);
+      Object.assign(row, { estado:'resuelto', resuelto_at:resolved });
+      return { body:[row] };
+    }, width);
+    await page.setViewportSize({ width, height:width === 320 ? 568 : 800 });
+    await page.getByRole('button', { name:'Ya lo resolví' }).click();
+    const dialog = page.getByRole('dialog', { name:'¿Cerrar esta búsqueda?' });
+    const group = dialog.getByRole('group', { name:'¿Encontraste al artista por BuscARTE?' });
+    assert.ok(await group.getByText('Tu respuesta es opcional y privada.').isVisible());
+    const buttons = dialog.getByRole('button');
+    for (const target of [...await group.locator('label').all(), ...await buttons.all()]) {
+      const box = await target.boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width);
+      assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
+    }
+    if (width === 320) {
+      await group.getByText(answer, { exact:true }).tap();
+    } else {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+    }
+    assert.ok(await group.getByRole('radio', { name:answer }).isChecked());
+    assert.equal(writes.length, 0);
+    await buttons.filter({ hasText:'Cerrar búsqueda' }).click();
+    await page.locator('.estado-resuelto').waitFor();
+    assert.deepEqual(writes, [{ p_anuncio_id:22, p_user_id:user.id, p_accion:'resolver_busqueda', p_resultado:value }]);
+  });
+}
+
+test('a double submit sends one outcome; a failed close requires another explicit choice', async t => {
+  const row = ad(90);
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const { page, writes } = await ownerFixture(t, [row], async body => {
+    if (body.p_resultado === 'si') {
+      await pending;
+      return { status:503, body:{} };
+    }
+    Object.assign(row, { estado:'resuelto', resuelto_at:resolved });
+    return { body:[row] };
+  });
+  const done = page.getByRole('button', { name:'Ya lo resolví' });
+  const dialog = page.getByRole('dialog', { name:'¿Cerrar esta búsqueda?' });
+  await done.click();
+  await dialog.getByRole('radio', { name:'Sí' }).check();
+  try {
+    await dialog.getByRole('button', { name:'Cerrar búsqueda' }).evaluate(button => {
+      button.form.requestSubmit(button);
+      button.form.requestSubmit(button);
+    });
+    await page.waitForFunction(() => document.querySelector('[data-vigencia="resolver_busqueda"]').disabled);
+  } finally { release(); }
+  await page.getByRole('status').filter({ hasText:'No pudimos verificar el cambio' }).waitFor();
+  await done.click();
+  assert.equal(await dialog.getByRole('radio', { name:'Sí' }).isChecked(), false);
+  await dialog.getByRole('button', { name:'Cerrar búsqueda' }).click();
+  await page.locator('.estado-resuelto').waitFor();
+  assert.deepEqual(writes.map(body => body.p_resultado), ['si', undefined]);
+  assert.equal(Object.hasOwn(writes[1], 'p_resultado'), false);
 });
 
 test('legacy rows, other types, expired and paused rows retain their previous controls', async t => {

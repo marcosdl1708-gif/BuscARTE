@@ -390,7 +390,11 @@ export default async function datos(request, context) {
       const payload=await readJson(request);
       if(rpc[1]==='gestionar_anuncio') {
         const vigencia=['confirmar_busqueda','resolver_busqueda'].includes(payload.p_accion);
-        if(!only(payload,['p_anuncio_id','p_user_id','p_accion']) || !id(payload.p_anuncio_id) || !same(payload.p_user_id,user) || (!vigencia && !['pausar','reactivar','republicar','eliminar'].includes(payload.p_accion)))return fail(403);
+        if(!only(payload,['p_anuncio_id','p_user_id','p_accion','p_resultado']) || !id(payload.p_anuncio_id) || !same(payload.p_user_id,user) || (!vigencia && !['pausar','reactivar','republicar','eliminar'].includes(payload.p_accion)))return fail(403);
+        if(Object.hasOwn(payload,'p_resultado')) {
+          if(payload.p_accion!=='resolver_busqueda' || ![null,'si','no'].includes(payload.p_resultado))return fail(400);
+          if(payload.p_resultado===null)delete payload.p_resultado;
+        }
         if(['confirmar_busqueda','reactivar','republicar'].includes(payload.p_accion))await assertTermsAccepted(user.id);
         const rpcName=vigencia?'gestionar_vigencia_busqueda':'gestionar_anuncio';
         return await responseFor('/rest/v1/rpc/'+rpcName,request,'POST',{...payload,p_user_id:id(user.id)});

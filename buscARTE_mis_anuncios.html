@@ -356,6 +356,13 @@
     padding:1.4rem; color:var(--blanco); background:var(--negro); border:1px solid var(--gris2); }
   #resolver-busqueda::backdrop { background:rgba(0,0,0,.75); }
   #resolver-busqueda p { margin:.75rem 0 1rem; line-height:1.45; }
+  #resolver-busqueda fieldset { border:0; padding:0; margin:0 0 1.25rem; min-width:0; }
+  #resolver-busqueda legend { padding:0; font-weight:700; }
+  #resolver-busqueda .resultado-ayuda { margin:.25rem 0 .4rem; font-size:.85rem; color:var(--gris); }
+  #resolver-busqueda .resultado-opciones { display:flex; gap:.5rem; }
+  .resultado-opciones label { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:0 .75rem; }
+  .resultado-opciones input { width:1rem; height:1rem; accent-color:var(--neon); }
+  .resultado-opciones label:focus-within { outline:2px solid var(--neon); outline-offset:1px; }
   @media (max-width:900px) {
     .main .page-kicker { display:none; }
     .main .page-header { gap:.6rem !important; padding-bottom:.7rem; margin-bottom:.6rem !important; }
@@ -380,11 +387,21 @@
 <div class="cursor-ring" id="cursor-ring"></div>
 
 <dialog id="resolver-busqueda" aria-labelledby="resolver-titulo" aria-describedby="resolver-explicacion">
-  <h2 id="resolver-titulo" class="modal-title">¿Cerrar esta búsqueda?</h2>
-  <p id="resolver-explicacion">Dejará de recibir respuestas y quedará guardada en Mis anuncios. Si volvés a buscar, podés publicar otro anuncio.</p>
-  <form method="dialog" class="vigencia-acciones">
-    <button class="btn-action" value="cancelar" autofocus>Cancelar</button>
-    <button class="btn-action primary" value="resolver">Cerrar búsqueda</button>
+  <h2 id="resolver-titulo" class="modal-title" tabindex="-1" autofocus>¿Cerrar esta búsqueda?</h2>
+  <p id="resolver-explicacion">Dejará de recibir respuestas y quedará guardada en Mis anuncios.</p>
+  <form method="dialog">
+    <fieldset aria-describedby="resolver-privacidad">
+      <legend>¿Encontraste al artista por BuscARTE?</legend>
+      <p class="resultado-ayuda" id="resolver-privacidad">Tu respuesta es opcional y privada.</p>
+      <div class="resultado-opciones">
+        <label><input type="radio" name="resultado" value="si"> Sí</label>
+        <label><input type="radio" name="resultado" value="no"> No</label>
+      </div>
+    </fieldset>
+    <div class="vigencia-acciones">
+      <button class="btn-action" value="cancelar">Cancelar</button>
+      <button class="btn-action primary" value="resolver">Cerrar búsqueda</button>
+    </div>
   </form>
 </dialog>
 <!-- MODAL ELIMINAR -->
@@ -733,7 +750,7 @@
       (AUTH_RUNTIME || !getHiddenIds().includes(String(a.id)));
   }
 
-  async function gestionarAnuncioRPC(id, accion) {
+  async function gestionarAnuncioRPC(id, accion, resultado) {
     if (AUTH_RUNTIME) {
       return window.BuscARTEApi.ownAds.manage(id, accion);
     }
@@ -743,7 +760,8 @@
       body: JSON.stringify({
         p_anuncio_id: Number(id),
         p_user_id: Number(miId),
-        p_accion: accion
+        p_accion: accion,
+        p_resultado: resultado
       })
     });
     const raw = await res.text();
@@ -842,14 +860,20 @@
   function abrirResolucion(btn) {
     if (vigenciaEnCurso.has(btn.closest('.mi-anuncio').dataset.id)) return;
     const dialog = document.getElementById('resolver-busqueda');
-    dialog.returnValue = '';
-    dialog.onclose = () => {
-      if (dialog.returnValue === 'resolver' && btn.isConnected) cambiarVigencia(btn);
+    const form = dialog.querySelector('form');
+    form.reset();
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!dialog.open) return;
+      const resolver = event.submitter?.value === 'resolver';
+      const resultado = form.elements.resultado.value || undefined;
+      dialog.close();
+      if (resolver && btn.isConnected) cambiarVigencia(btn, resultado);
     };
     dialog.showModal();
   }
 
-  async function cambiarVigencia(btn) {
+  async function cambiarVigencia(btn, resultado) {
     const card = btn.closest('.mi-anuncio');
     const id = card.dataset.id;
     const accion = btn.dataset.vigencia;
@@ -863,7 +887,7 @@
     const mensajeAnterior = btn.textContent;
     btn.textContent = 'Guardando…';
     try {
-      const cambio = await gestionarAnuncioRPC(id, accion);
+      const cambio = await gestionarAnuncioRPC(id, accion, resultado);
       if (cuenta !== miId) return;
       const fecha = resolver ? cambio.resuelto_at : cambio.confirmado_at;
       if (String(cambio.id) !== id || String(cambio.user_id) !== String(cuenta) || isOculto(cambio) ||

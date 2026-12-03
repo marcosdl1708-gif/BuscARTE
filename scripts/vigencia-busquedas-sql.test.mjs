@@ -36,6 +36,7 @@ test('vigencia, expiración, reintentos y respuestas a búsquedas cerradas',asyn
   await db.exec(moderacion.match(/create function public\.moderacion_lock_par\([\s\S]*?\n\$\$;/)[0]);
   await db.exec(migration('20261202154436_envio_mensajes_idempotente.sql'));
   await db.exec(migration('20261203015532_vigencia_busquedas_artistas.sql'));
+  await db.exec(migration('20261203111350_resultado_privado_busquedas.sql'));
   const one=async(query,args=[])=> (await db.query(query,args)).rows[0];
   const change=(ad,user,action)=>one('select * from gestionar_vigencia_busqueda($1,$2,$3)',[ad,user,action]);
   const current=ad=>one('select * from anuncios where id=$1',[ad]);
@@ -89,6 +90,48 @@ test('vigencia, expiración, reintentos y respuestas a búsquedas cerradas',asyn
   await one('select vencer_anuncios_viejos()');
   assert.equal((await current(12)).estado,'activo');
   assert.deepEqual((await current(12)).created_at,oldPublication);
+  await t.test('el resultado es opcional, privado y solo se guarda con el primer cierre', async()=>{
+    const answer=(ad,user,result,action='resolver_busqueda')=>
+      one('select * from gestionar_vigencia_busqueda($1,$2,$3,$4)',[ad,user,action,result]);
+    const stored=ad=>one('select resultado from resultados_busquedas where anuncio_id=$1',[ad]);
+    await db.exec("insert into anuncios(id,user_id,tipo) values (20,7,'busco'),(21,7,'musico'),(22,7,'busco'),(23,7,'busco')");
+    for (const role of ['anon','authenticated']) {
+      await db.exec('reset role; set role '+role);
+      await assert.rejects(stored(20),e=>e.code==='42501');
+      await assert.rejects(db.exec("insert into resultados_busquedas values (20,'si')"),e=>e.code==='42501');
+      await assert.rejects(answer(20,7,'si'),e=>e.code==='42501');
+    }
+    await db.exec('reset role; set role service_role');
+    for (const invalid of ['tal vez','',null]) {
+      await assert.rejects(answer(20,7,invalid),/RESULTADO_INVALIDO/);
+    }
+    await assert.rejects(answer(20,7,'si','confirmar_busqueda'),/RESULTADO_INVALIDO/);
+    for (const [ad,user] of [[20,8],[3,7],[8,7],[9,7],[99,7]]) {
+      await assert.rejects(answer(ad,user,'si'),/BUSQUEDA_NO_DISPONIBLE/);
+      assert.equal(await stored(ad),undefined);
+    }
+    assert.equal((await current(20)).estado,'activo');
+    const positive=await answer(20,7,'si');
+    assert.equal(positive.estado,'resuelto');
+    assert.equal('resultado' in positive,false);
+    assert.deepEqual(await answer(20,7,'si'),positive);
+    assert.deepEqual(await answer(20,7,'no'),positive);
+    assert.deepEqual(await change(20,7,'resolver_busqueda'),positive);
+    assert.deepEqual(await stored(20),{resultado:'si'});
+    await answer(21,7,'no');
+    assert.deepEqual(await stored(21),{resultado:'no'});
+    const skipped=await change(22,7,'resolver_busqueda');
+    assert.deepEqual(await answer(22,7,'si'),skipped);
+    assert.equal(await stored(22),undefined);
+
+    // Inject a write failure to prove the close cannot outlive its failed answer.
+    await db.exec('reset role; alter table resultados_busquedas add constraint fixture_falla check (anuncio_id<>23); set role service_role');
+    await assert.rejects(answer(23,7,'si'),e=>e.code==='23514');
+    assert.equal((await current(23)).estado,'activo');
+    assert.equal((await current(23)).resuelto_at,null);
+    await db.exec('reset role; delete from anuncios where id=20; set role service_role');
+    assert.equal(await stored(20),undefined);
+  });
   await db.exec(`reset role;
     create function exigir_terminos_web(bigint) returns void language plpgsql as $$
       begin raise exception 'TERMS_REQUIRED'; end $$;

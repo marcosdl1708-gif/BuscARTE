@@ -938,6 +938,36 @@ test('search status is server-owned, session-bound and unavailable ads return a 
   });
 });
 
+test('only an authenticated owner can submit an explicit yes or no with the close',async()=>{
+  const manage=(fields,options={})=>datos(request('/rest/v1/rpc/gestionar_anuncio',{
+    method:'POST',body:{p_anuncio_id:91,p_user_id:701,p_accion:'resolver_busqueda',...fields},...options}));
+  await withBackend({},async({apiCalls})=>{
+    const calls=()=>apiCalls('/rest/v1/rpc/gestionar_vigencia_busqueda');
+    assert.equal((await manage({p_resultado:'si'},{signed:false})).status,401);
+    assert.equal((await manage({p_user_id:999,p_resultado:'si'})).status,403);
+    for(const p_resultado of ['sí','',true,{},['si']])assert.equal((await manage({p_resultado})).status,400);
+    for(const p_accion of ['confirmar_busqueda','pausar','eliminar']) {
+      assert.equal((await manage({p_accion,p_resultado:'si'})).status,400);
+    }
+    assert.equal(calls().length,0);
+    for(const p_resultado of ['si','no',null]) {
+      const response=await manage({p_resultado});
+      assert.equal(response.status,200);
+      assert.equal(Object.hasOwn((await response.json())[0],'resultado'),false);
+      assert.deepEqual(calls().at(-1).body,{p_anuncio_id:91,p_user_id:'701',p_accion:'resolver_busqueda',...(p_resultado?{p_resultado}:{})});
+    }
+    for(const signed of [false,true]) {
+      for(const path of ['/rest/v1/resultados_busquedas?select=*','/rest/v1/anuncios?id=eq.91&select=resultado','/rest/v1/anuncios?select=resultados_busquedas(resultado)']) {
+        const response=await datos(request(path,{signed}));
+        assert.equal(response.ok,false,path);
+        assert.deepEqual(Object.keys(await response.json()),['error']);
+      }
+    }
+    assert.equal(apiCalls('/rest/v1/anuncios').length,0);
+    assert.equal(apiCalls('/rest/v1/resultados_busquedas').length,0);
+  });
+});
+
 test('resolved detail reveals only its status, ordinary listings exclude resolved rows and owner retains history',async()=>{
   const row={id:91,tipo:'busco',estado:'resuelto',user_id:701,contacto_evento:'private-fixture',resuelto_at:'2026-12-01T00:00:00Z'};
   await withBackend({adRows:[row]},async({apiCalls})=>{
