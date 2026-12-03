@@ -14,6 +14,7 @@
   // A shared artist or announcement is eligible. A callback, an in-page action or a
   // return from an existing flow should go straight to its destination.
   const url = new URL(location.href);
+  if (root.dataset.proyecto === 'busco') return;
   if (url.hash || [...url.searchParams.keys()].some(key => /token|^(code|error|type|next|redirect|session|conv)$/i.test(key))) return;
   if (document.referrer && new URL(document.referrer).origin === location.origin) return;
 

@@ -2711,7 +2711,8 @@
     disciplinasBorrador=window.BuscARTEDisciplinas.read(perfilCargado,true);principalBorrador=perfilCargado.rubro;rubroActivo=principalBorrador;
     mostrarDetalleDisciplina();showSaveBar();showStatus('Disciplinas restauradas a la versión guardada. El resto del formulario no cambió.');
   }
-  cargarPerfil();
+  // El editor de Música necesita el renderer de referentes del último script.
+  document.addEventListener('DOMContentLoaded', cargarPerfil, { once: true });
   cargarEmailParaEliminar();
   (function setupPhotoDrop(){
     const zone = document.getElementById('upload-zone');

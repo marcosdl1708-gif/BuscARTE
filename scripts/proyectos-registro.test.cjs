@@ -10,8 +10,8 @@ let browser;
 before(async () => { browser = await chromium.launch({channel: process.platform === 'win32' ? 'msedge' : undefined}); });
 after(async () => browser?.close());
 
-async function setup(t, route, user = null) {
-  const f = await setupFixture({ browser, sources, route, user, profiles: [user || visitor],
+async function setup(t, route, user = null, width = 390) {
+  const f = await setupFixture({ browser, sources, route, user, width, profiles: [user || visitor],
     init: () => localStorage.setItem('buscarte_meta_consent_v2_2026-10-15', 'denied'),
     api({state, call}) {
       if (call.method !== 'POST') return;
@@ -25,6 +25,59 @@ async function setup(t, route, user = null) {
   t.after(f.close);
   return f;
 }
+
+for (const width of [320, 390, 1280]) {
+  test(`the guest project entry at ${width}px offers one signup, one login and a route to the board`, async t => {
+    const {page} = await setup(t, project + '&rubro=danza', null, width);
+    const entry = page.locator('#proyecto-acceso');
+    await entry.waitFor();
+    assert.equal(await entry.getByRole('heading').count(), 1);
+    for (const [id, route] of [['proyecto-registro', 'buscARTE_registro.html'], ['proyecto-login', 'buscARTE_login.html']]) {
+      const links = page.locator(`a[href*="${route}"]:visible`);
+      assert.deepEqual(await links.evaluateAll(list => list.map(a => a.id)), [id]);
+    }
+    const distractions = ['#publish-main-btn', '#publish-sidebar-btn', '#anuncios-lista', '#anuncios-intro-title',
+      '#mobile-filter-btn-an', '#anuncios-filters-panel', '.tipo-tabs', '#mobile-bottom-nav'];
+    for (const selector of distractions) assert.equal(await page.locator(selector).isVisible(), false, selector);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+
+    const boardLink = page.locator('a[href*="buscARTE_anuncios.html"]:visible').filter({hasText:/anuncios|tablón/i});
+    assert.equal(await boardLink.count(), 1);
+    const target = new URL(await boardLink.getAttribute('href'), origin);
+    assert.equal(target.pathname, '/buscARTE_anuncios.html');
+    assert.equal(target.searchParams.get('publicar'), null);
+    assert.equal(target.searchParams.get('rubro'), 'danza');
+    await boardLink.click();
+    await page.locator('#publish-main-btn').waitFor();
+    assert.equal(await entry.isVisible(), false);
+    assert.equal(await page.locator('#anuncios-lista').isVisible(), true);
+    assert.equal(await page.locator('.tipo-tabs').isVisible(), true);
+    await page.goBack();
+    await entry.waitFor();
+    await page.reload();
+    await entry.waitFor();
+    assert.equal(await page.locator('#publish-main-btn').isVisible(), false);
+    await page.goForward();
+    await page.locator('#publish-main-btn').waitFor();
+    assert.equal(await entry.isVisible(), false);
+  });
+}
+
+test('a session outage offers retry or browsing and never prompts an unknown user to register', async t => {
+  const {page, context} = await setup(t, project + '&rubro=danza');
+  await page.locator('#proyecto-acceso').waitFor();
+  const endpoint = '**/.netlify/functions/sesion';
+  await context.route(endpoint, route => route.fulfill({status:503, contentType:'application/json', body:'{}'}));
+  await page.reload();
+  const retry = page.getByRole('button', {name:'Reintentar'});
+  await retry.waitFor();
+  assert.equal(await page.locator('#proyecto-acceso').isVisible(), false);
+  assert.equal(await page.locator('#anuncios-lista').isVisible(), false);
+  assert.equal(await page.getByRole('link', {name:'Ver anuncios', exact:true}).isVisible(), true);
+  await context.unroute(endpoint);
+  await retry.click();
+  await page.locator('#proyecto-acceso').waitFor();
+});
 
 test('a new project owner signs up and publishes a paid brief with the selected discipline', async t => {
   const destination = project + '&rubro=audiovisual';
@@ -49,6 +102,7 @@ test('a new project owner signs up and publishes a paid brief with the selected 
   assert.equal(state.calls.find(c => c.path.endsWith('/registrar_usuario')).body.p_tipo_cuenta, 'visitante');
   await page.locator('#exito-btn').click();
   await page.locator('#modal.open #form-busco.active').waitFor();
+  assert.equal(await page.locator('#modal .modal-tipo-selector').isVisible(), false);
   assert.match(await page.locator('#busco-rubro-chips .on').getAttribute('onclick'), /audiovisual/);
   await page.locator('#busco-titulo').fill('Fotógrafa para una campaña');
   await page.locator('#busco-zona').fill('Córdoba capital');
@@ -95,6 +149,12 @@ test('a returning visitor signs in, resumes the project and may leave without su
   await page.keyboard.press('Escape');
   assert.equal(new URL(page.url()).searchParams.get('publicar'), null);
   assert.equal(new URL(page.url()).searchParams.get('rubro'), 'danza');
+  await page.locator('#publish-main-btn').waitFor();
+  assert.equal(await page.locator('#anuncios-lista').isVisible(), true);
+  await page.reload();
+  await page.locator('#publish-main-btn').waitFor();
+  assert.equal(await page.locator('#modal.open').count(), 0);
+  assert.equal(await page.locator('#proyecto-acceso').isVisible(), false);
   assert.equal(state.calls.some(c => c.method === 'POST' && c.path === '/rest/v1/anuncios'), false);
 });
 

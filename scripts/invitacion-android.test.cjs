@@ -125,6 +125,7 @@ for (const [name,options] of Object.entries({
   twa:{ referrer:'android-app://ar.com.buscarte.app/' },
   internal:{ referrer:origin + '/buscARTE_mensajes.html' },
   contact:{ route:'buscARTE_busqueda.html#contact-card' },
+  project:{ route:'buscARTE_anuncios.html?publicar=busco' },
   callback:{ route:'buscARTE_busqueda.html?access_token=ficticio' },
   remembered:{ remember:100000 }
 })) {

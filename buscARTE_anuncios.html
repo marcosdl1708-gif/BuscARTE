@@ -32,6 +32,13 @@
 <meta content="https://buscarte.com.ar/og-image.jpg" name="twitter:image"/>
 <!-- HOTFIX APIKEY CORRECTED 2026-05-22 -->
 <title>Anuncios artísticos Argentina — Busco artista, castings, eventos, marketplace | buscARTE</title>
+<script>
+  const tituloTablon = document.title
+  if (new URLSearchParams(location.search).get('publicar') === 'busco') {
+    document.documentElement.dataset.proyecto = 'busco'
+    document.title = 'Publicar una búsqueda de artista | buscARTE'
+  }
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Archivo:ital,wght@0,300;0,400;0,500;1,300&amp;display=swap" rel="stylesheet"/>
 <style>
   *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
@@ -960,12 +967,18 @@
 <link rel="stylesheet" href="/assets/css/escena.css">
 <link rel="stylesheet" href="/assets/css/cursor.css">
 <style>
-  #proyecto-acceso { margin-bottom:1rem; padding:1rem; border:1px solid var(--neon); border-radius:8px; background:var(--negro2); scroll-margin-top:6rem; }
-  #proyecto-acceso h2 { margin:0; font:700 1.35rem/1.2 var(--font-display); }
-  #proyecto-acceso p { margin:.45rem 0 .8rem; line-height:1.5; }
-  .proyecto-acceso-acciones { display:flex; flex-wrap:wrap; gap:.55rem; }
-  .proyecto-acceso-acciones a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.55rem 1rem; border:1px solid var(--gris2); border-radius:6px; text-decoration:none; color:var(--blanco); text-align:center; }
-  .proyecto-acceso-acciones a:first-child { background:var(--neon); border-color:var(--neon); color:var(--negro); font-weight:700; }
+  #proyecto-vista, #proyecto-tablon { display:none; }
+  html[data-proyecto] :is(body > .layout, nav .nav-links, nav .nav-right, #mobile-bottom-nav, #mbn-panel, #mbn-overlay, #modal .modal-tipo-selector, #modal .modal-eyebrow) { display:none !important; }
+  html[data-proyecto] body { padding-bottom:env(safe-area-inset-bottom,0px) !important; }
+  html[data-proyecto] #proyecto-tablon { display:inline-flex; align-items:center; min-height:44px; color:var(--gris); font-size:.87rem; text-underline-offset:.2em; }
+  html[data-proyecto] #proyecto-vista { display:block; max-width:32rem; margin:0 auto; padding:clamp(2.5rem,10vh,6rem) clamp(1.25rem,5vw,2rem) 2rem; }
+  #proyecto-acceso h1 { max-width:15ch; font:700 clamp(2.1rem,6vw,3.4rem)/1.06 var(--font-display); letter-spacing:-.045em; text-wrap:balance; }
+  #proyecto-vista p { margin:1rem 0 1.5rem; line-height:1.55; color:var(--gris); }
+  #proyecto-registro, #proyecto-reintentar { display:flex; align-items:center; justify-content:center; min-height:48px; width:100%; border:0; border-radius:6px; padding:.75rem; background:var(--neon); color:#14160d; font:600 1rem/1.35 var(--font-body); text-align:center; text-decoration:none; }
+  #proyecto-acceso .proyecto-login { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 .35rem; margin:.45rem 0 0; font-size:.94rem; }
+  #proyecto-login { display:inline-flex; align-items:center; min-height:44px; color:var(--blanco); text-underline-offset:.2em; }
+  #proyecto-reintentar[hidden] { display:none; }
+  :is(#proyecto-vista a,#proyecto-vista button,#proyecto-tablon):focus-visible { outline:2px solid var(--blanco); outline-offset:4px; }
   .proyecto-detalles > summary { min-height:44px; padding:.65rem 0; color:var(--blanco); cursor:pointer; }
   #busco-condiciones { appearance:auto; }
 </style>
@@ -1206,6 +1219,7 @@
 <!-- NAV -->
 <nav>
 <a class="nav-logo" href="index.html">busc<span>ARTE</span></a>
+<a id="proyecto-tablon" href="buscARTE_anuncios.html">Ver anuncios</a>
 <ul class="nav-links">
 <li><a href="buscARTE_busqueda.html">Artistas</a></li>
 <li><a class="active" href="#">Anuncios</a></li>
@@ -1236,6 +1250,16 @@
 </div>
 </nav>
 <div class="top-spacer"></div>
+<main id="proyecto-vista">
+  <p id="proyecto-estado" role="status">Preparando tu búsqueda…</p>
+  <button type="button" id="proyecto-reintentar" onclick="location.reload()" hidden>Reintentar</button>
+  <section id="proyecto-acceso" aria-labelledby="proyecto-acceso-titulo" hidden>
+    <h1 id="proyecto-acceso-titulo">¿Qué artista necesitás?</h1>
+    <p>Publicá tu búsqueda gratis para que los artistas puedan contactarte.</p>
+    <a id="proyecto-registro" href="buscARTE_registro.html">Crear cuenta gratis</a>
+    <p class="proyecto-login">¿Ya tenés cuenta? <a id="proyecto-login" href="buscARTE_login.html">Ingresá</a></p>
+  </section>
+</main>
 <div class="layout">
 <!-- ═══ FILTROS ADAPTATIVOS ═══ -->
 <aside class="filters-panel" id="anuncios-filters-panel">
@@ -1415,11 +1439,6 @@
 </aside>
 <!-- ═══ ANUNCIOS ═══ -->
 <div class="anuncios-main">
-<section id="proyecto-acceso" aria-labelledby="proyecto-acceso-titulo" hidden>
-  <h2 id="proyecto-acceso-titulo" tabindex="-1">¿Qué artista necesitás?</h2>
-  <p>Ingresá o creá tu cuenta gratis para publicar una búsqueda y recibir respuestas.</p>
-  <div class="proyecto-acceso-acciones"><a id="proyecto-registro" href="buscARTE_registro.html">Crear cuenta</a><a id="proyecto-login" href="buscARTE_login.html">Ingresar</a></div>
-</section>
 <div class="main-header">
 <div>
 <div class="main-title"><span id="anuncios-count">—</span> <span id="anuncios-heading-label">anuncios</span></div>
@@ -1799,14 +1818,10 @@
       const sesion = window.BuscARTESesion
       if (!sesion) return
       if (sesion.status === 'pending') { sesion.ready.then(() => openModal(tipo)); return }
-      if (sesion.status === 'anonymous') {
+      if (!document.documentElement.dataset.proyecto) {
         const url = new URL(location.href)
         url.searchParams.set('publicar', 'busco')
-        document.getElementById('proyecto-registro').href = sesion.authLink('buscARTE_registro.html', url.href)
-        document.getElementById('proyecto-login').href = sesion.authLink('buscARTE_login.html', url.href)
-        document.getElementById('proyecto-acceso').hidden = false
-        document.getElementById('proyecto-acceso').scrollIntoView({block:'start'})
-        document.getElementById('proyecto-acceso-titulo').focus({preventScroll:true})
+        location.assign(url.href)
       }
       return
     }
@@ -1855,7 +1870,12 @@
     }
     if (modalBodyAnterior) Object.assign(document.body.style, modalBodyAnterior)
     window.scrollTo({ top:modalScrollAnterior, behavior:'instant' })
-    modalFocusAnterior?.focus({ preventScroll:true })
+    if (document.documentElement.dataset.proyecto) {
+      delete document.documentElement.dataset.proyecto
+      document.title = tituloTablon
+      iniciarTablon()
+      document.getElementById('publish-main-btn').focus({ preventScroll:true })
+    } else modalFocusAnterior?.focus({ preventScroll:true })
     if (publishState === 'success') resetAnuncioDraft()
   }
   function resetAnuncioDraft() {
@@ -2019,7 +2039,7 @@
     const titleEl = document.querySelector('.modal-title')
     if (!titleEl) return
     const t = canonicalTipo(tipo)
-    if (t === 'busco') { titleEl.textContent = 'Busco artista'; return }
+    if (t === 'busco') { titleEl.textContent = document.documentElement.dataset.proyecto ? 'Publicar una búsqueda' : 'Busco artista'; return }
     const rubro = rubroPublicacion(tipo)
     if (!RUBROS_VALIDOS_ANUN.includes(rubro)) { titleEl.textContent = {ofrezco:'Me ofrezco',jam:'Evento / encuentro',clases:'Clases / taller',vende:'Venta / alquiler'}[t] || 'Publicar anuncio'; return }
     const config = RUBROS_ANUNCIO_CONFIG[rubro] || RUBROS_ANUNCIO_CONFIG.musica
@@ -3503,7 +3523,7 @@
     }
   }
 
-  async function initAnunciosPage() {
+  async function iniciarTablon() {
     const versionInicial = anunciosCargaVersion
     await vencerAnunciosViejos();
     // Una navegación ya iniciada mientras llegaba la RPC no debe reiniciarse.
@@ -3516,10 +3536,32 @@
       }
     }
     cargarStatsSidebar()
-    cargarTipoCuenta()
-    if (parametrosTablon.get('publicar') === 'busco') {
-      await window.BuscARTESesion.ready
-      if (window.BuscARTESesion.status !== 'unavailable') openModal('busco')
+  }
+  async function initAnunciosPage() {
+    if (!document.documentElement.dataset.proyecto) {
+      cargarTipoCuenta()
+      return iniciarTablon()
+    }
+    const salida = new URL(location.href)
+    salida.searchParams.delete('publicar')
+    if (!rubroFiltro) salida.searchParams.delete('rubro')
+    document.getElementById('proyecto-tablon').href = salida.href
+
+    const sesion = window.BuscARTESesion
+    await sesion?.ready
+    const estado = document.getElementById('proyecto-estado')
+    if (sesion?.status === 'verified') {
+      estado.hidden = true
+      cargarTipoCuenta()
+      openModal('busco')
+    } else if (sesion?.status === 'anonymous') {
+      document.getElementById('proyecto-registro').href = sesion.authLink('buscARTE_registro.html', location.href)
+      document.getElementById('proyecto-login').href = sesion.authLink('buscARTE_login.html', location.href)
+      estado.hidden = true
+      document.getElementById('proyecto-acceso').hidden = false
+    } else {
+      estado.textContent = 'No pudimos comprobar tu sesión. Podés reintentar cuando tengas conexión.'
+      document.getElementById('proyecto-reintentar').hidden = false
     }
   }
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', initAnunciosPage)
@@ -3527,7 +3569,7 @@
   // Safety net por si algún browser/cache raro no dispara el init como esperamos
   setTimeout(() => {
     const lista = document.getElementById('anuncios-lista')
-    if (lista && !anunciosCargando && /Cargando anuncios/i.test(lista.textContent || '')) cargarAnuncios(false)
+    if (!document.documentElement.dataset.proyecto && lista && !anunciosCargando && /Cargando anuncios/i.test(lista.textContent || '')) cargarAnuncios(false)
   }, 1200)
 </script>
 <div class="mbn-overlay" id="mbn-overlay" onclick="closeMbnPanel()"></div>
