@@ -68,6 +68,9 @@ async function setup(t, { file = files[0], width = 390, logged = true, rubro = '
         referentes:'',generos:'',baneado:false,disciplinas:null,perfil_revision:0}}) : json({error:'Fixture session required.',code:'SESSION_REQUIRED'},401);
     }
     let apiUrl = url;
+    if (url.origin === origin && url.pathname === '/.netlify/functions/busquedas-guardadas' && req.method() === 'GET') {
+      return json({ enabled: false });
+    }
     if(url.origin === origin && url.pathname === '/.netlify/functions/datos') {
       const target=url.searchParams.get('path');
       if(!target || !target.startsWith('/rest/v1/') || target.startsWith('//'))return json({error:'Unknown fixture gateway path.'},403);

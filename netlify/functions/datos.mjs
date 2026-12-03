@@ -4,6 +4,8 @@ import { assertCanCommunicate, ModerationError, moderationFailure, moderationBac
 import { TERMS_VERSION, TermsError, assertTermsAccepted, termsFailure, termsBackendError } from '../lib/condiciones.mjs';
 
 const PROFILE = 'id,created_at,nombre,instrumento,generos,provincia,ciudad,barrio,bio,referentes,disponibilidad,donde_ensaya,redes,videos,es_premium,foto_url,celular,baneado,experiencia,edad,genero_principal,tipo_cuenta,rubro,campos_especificos,disciplinas,perfil_revision';
+const AD_DATES = ['confirmado_at','resuelto_at'];
+const CLOSED_DETAIL = ['id','tipo','estado','resuelto_at'];
 const COLUMNS = {
   perfiles: PROFILE,
   anuncios: 'id,created_at,user_id,tipo,titulo,descripcion,instrumentos,generos,zona,estado,vistas,fecha_evento,lugar,precio_entrada,link_evento,contacto_evento,categoria_producto,marca,condicion,precio,foto_url,precio_num,nivel,modalidad,oculto,oculto_at,vencido_at,foto_url_2,foto_url_3,rubro,rubro_buscado,tags,campos_especificos',
@@ -55,15 +57,47 @@ function prefer(request) {
 }
 async function responseFor(path, request, method=request.method, payload, extra={}) {
   const response = await backend(path, { method, headers:{ Prefer:prefer(request),...extra }, ...(payload===undefined?{}:{body:JSON.stringify(payload)}) });
+  return forwardResponse(response,request);
+}
+async function forwardResponse(response, request, project) {
   if (!response.ok) {
     const terms=await termsBackendError(response);if(terms)return termsFailure(terms);
     const blocked=await moderationBackendError(response);if(blocked)return moderationFailure(blocked);
+    const error=await response.clone().json().catch(()=>null);
+    if(error?.message==='BUSQUEDA_NO_DISPONIBLE' || (error?.code==='23514' && error.message.includes('anuncios_busqueda_resuelta_terminal')))
+      return json(409,{code:'BUSQUEDA_NO_DISPONIBLE',error:'La búsqueda ya no está disponible para esta acción.'});
     return fail(response.status===409?400:502);
   }
   const headers = { 'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff' };
   const range = response.headers.get('content-range'); if (range) headers['Content-Range']=range;
   if (request.method==='HEAD' || response.status===204) return new Response(null,{status:response.status,headers});
-  return new Response(await response.text(),{status:response.status,headers});
+  const body=project?JSON.stringify((await response.json()).map(project)):await response.text();
+  return new Response(body,{status:response.status,headers});
+}
+async function adResponse(params, request, publicDetail) {
+  const requested=params.get('select').split(',');
+  if(publicDetail)params.set('select',[...new Set([...requested,'estado'])].join(','));
+  const get=()=>backend('/rest/v1/anuncios?'+params,{method:request.method,headers:{Prefer:prefer(request)}});
+  let response=await get();
+  // Old schemas can still serve the directory before the additive migration.
+  let legacy=false;
+  if(response.status===400 && requested.some(key=>AD_DATES.includes(key))) {
+    const reason=await response.clone().json().catch(()=>null);
+    if(request.method==='HEAD' || (reason?.code==='42703' && AD_DATES.some(key=>reason.message?.includes(key)))) {
+      const available=params.get('select').split(',').filter(key=>!AD_DATES.includes(key));
+      params.set('select',available.join(',') || 'id');
+      response=await get();
+      legacy=true;
+    }
+  }
+  if(!publicDetail && !legacy)return forwardResponse(response,request);
+  return forwardResponse(response,request,row=>{
+    const permitted=publicDetail && row.estado==='resuelto'?requested.filter(key=>CLOSED_DETAIL.includes(key)):requested;
+    return Object.fromEntries(permitted.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]));
+  });
+}
+function closedSearchResponse() {
+  return json(409,{code:'BUSQUEDA_RESUELTA',error:'Esta búsqueda ya se resolvió.'});
 }
 async function profileResponse(params,request) {
   const context=params.get('rubro')?.replace(/^eq\./,'');
@@ -236,7 +270,7 @@ async function write(table, route, request, user, context) {
       const other=same(payload.user1_id,user)?id(payload.user2_id):id(payload.user1_id);
       if(!await profileExists(other))return fail(403);
       await assertCanCommunicate(uid,other);
-      if(payload.anuncio_id) { const ad=await adExists(payload.anuncio_id);if(!ad || (id(ad.user_id)!==uid && id(ad.user_id)!==other))return fail(403); }
+      if(payload.anuncio_id) { const ad=await adExists(payload.anuncio_id);if(!ad || (id(ad.user_id)!==uid && id(ad.user_id)!==other))return fail(403);if(ad.estado==='resuelto')return closedSearchResponse(); }
       return responseFor('/rest/v1/conversaciones',request,'POST',{user1_id:id(payload.user1_id),user2_id:id(payload.user2_id),anuncio_id:payload.anuncio_id?id(payload.anuncio_id):null,ultimo_mensaje:'',updated_at:new Date().toISOString()});
     }
     if(request.method==='PATCH') {
@@ -279,7 +313,9 @@ async function write(table, route, request, user, context) {
     if(!result.ok) {
       const terms=await termsBackendError(result);if(terms)return termsFailure(terms);
       const blocked=await moderationBackendError(result);if(blocked)return moderationFailure(blocked);
-      if(keyed && (await result.clone().json().catch(()=>null))?.code==='22023')return fail(400);
+      const error=await result.clone().json().catch(()=>null);
+      if(error?.message==='BUSQUEDA_RESUELTA')return closedSearchResponse();
+      if(keyed && error?.code==='22023')return fail(400);
       return fail(502);
     }
     const confirmed=await result.json();
@@ -353,9 +389,11 @@ export default async function datos(request, context) {
       if(rpc[1]==='vencer_anuncios_viejos')return json(200,0); // Expiry is maintained server-side below; no public arbitrary RPC.
       const payload=await readJson(request);
       if(rpc[1]==='gestionar_anuncio') {
-        if(!only(payload,['p_anuncio_id','p_user_id','p_accion']) || !id(payload.p_anuncio_id) || !same(payload.p_user_id,user) || !['pausar','reactivar','republicar','eliminar'].includes(payload.p_accion))return fail(403);
-        if(['reactivar','republicar'].includes(payload.p_accion))await assertTermsAccepted(user.id);
-        return await responseFor('/rest/v1/rpc/gestionar_anuncio',request,'POST',{...payload,p_user_id:id(user.id)});
+        const vigencia=['confirmar_busqueda','resolver_busqueda'].includes(payload.p_accion);
+        if(!only(payload,['p_anuncio_id','p_user_id','p_accion']) || !id(payload.p_anuncio_id) || !same(payload.p_user_id,user) || (!vigencia && !['pausar','reactivar','republicar','eliminar'].includes(payload.p_accion)))return fail(403);
+        if(['confirmar_busqueda','reactivar','republicar'].includes(payload.p_accion))await assertTermsAccepted(user.id);
+        const rpcName=vigencia?'gestionar_vigencia_busqueda':'gestionar_anuncio';
+        return await responseFor('/rest/v1/rpc/'+rpcName,request,'POST',{...payload,p_user_id:id(user.id)});
       }
       if(!only(payload,['p_user_id','p_password'])||!same(payload.p_user_id,user)||!str(payload.p_password,4096)||!payload.p_password)return fail(403);
       if(!await rate(request,'delete',3,900))return fail(429);
@@ -369,7 +407,7 @@ export default async function datos(request, context) {
     }
     if(!table || !Object.hasOwn(COLUMNS,table))return fail(403);
     if(mutating)return await write(table,route,request,user,context);
-    const privateColumns=table==='perfiles'?[...(user?['email']:[]),'rubro_principal']:table==='reacciones'?['user_id']:[];
+    const privateColumns=table==='perfiles'?[...(user?['email']:[]),'rubro_principal']:table==='reacciones'?['user_id']:table==='anuncios'?AD_DATES:[];
     const params=query(route.search,table,privateColumns);
     if(table==='perfiles') {
       if(user)params.set('id','eq.'+id(user.id));
@@ -387,11 +425,17 @@ export default async function datos(request, context) {
     }
     if(table==='anuncios') {
       const own = route.searchParams.has('user_id') ? await sessionUser(request) : null;
-      if(!own || route.searchParams.get('user_id')!=='eq.'+id(own.id))andFilter(params,'oculto.eq.false');
+      const ownerList=own && route.searchParams.get('user_id')==='eq.'+id(own.id);
+      const detail=/^eq\.[1-9]\d*$/.test(params.get('id') || '');
+      if(!ownerList) {
+        andFilter(params,'oculto.eq.false');
+        if(!detail)andFilter(params,'or(estado.is.null,estado.neq.resuelto)');
+      }
       // Bounded expiry maintenance cannot be parameterised by public callers.
       if(!globalThis.__baExpiryAt || Date.now()-globalThis.__baExpiryAt>60000) {
         globalThis.__baExpiryAt=Date.now(); await backend('/rest/v1/rpc/vencer_anuncios_viejos',{method:'POST',body:'{}'});
       }
+      return await adResponse(params,request,!ownerList && detail);
     }
     if(table==='perfiles')return await profileResponse(params,request);
     return await responseFor('/rest/v1/'+table+'?'+params,request);

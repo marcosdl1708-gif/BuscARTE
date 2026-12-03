@@ -339,12 +339,54 @@
 <script src="/assets/js/menu-cuenta.js"></script>
 <link rel="stylesheet" href="/assets/css/escena.css">
 <link rel="stylesheet" href="/assets/css/cursor.css">
+<style>
+  .mi-anuncio.resuelto { border-left:3px solid var(--gris2); }
+  .mi-anuncio.resuelto .anuncio-preview { display:block; overflow-wrap:anywhere; }
+  .estado-resuelto { color:var(--blanco); border:1px solid var(--gris2); }
+  .vigencia-acciones, .vigencia-secundarias[open] .opciones { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .vigencia-acciones .btn-action, .vigencia-secundarias summary, #resolver-busqueda .btn-action {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  }
+  .vigencia-secundarias[open] { flex:1 1 100%; }
+  .vigencia-secundarias summary { color:var(--gris); text-decoration:underline; cursor:pointer; font-size:.8rem; }
+  .vigencia-secundarias summary:focus-visible, #resolver-busqueda button:focus-visible, .vigencia-acciones button:focus-visible {
+    outline:2px solid var(--neon); outline-offset:2px;
+  }
+  #resolver-busqueda { position:fixed; inset:0; margin:auto; width:min(26rem,calc(100% - 2rem)); max-height:90dvh;
+    padding:1.4rem; color:var(--blanco); background:var(--negro); border:1px solid var(--gris2); }
+  #resolver-busqueda::backdrop { background:rgba(0,0,0,.75); }
+  #resolver-busqueda p { margin:.75rem 0 1rem; line-height:1.45; }
+  @media (max-width:900px) {
+    .main .page-kicker { display:none; }
+    .main .page-header { gap:.6rem !important; padding-bottom:.7rem; margin-bottom:.6rem !important; }
+    .main .header-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+    .main .header-actions :is(.btn-outline,.btn-publish) {
+      min-height:44px; min-width:0; margin:0; padding:.5rem !important; text-align:center;
+    }
+    #quick-filter-tabs { display:grid; grid-template-columns:repeat(4,minmax(min-content,1fr)); margin-bottom:.6rem !important; }
+    #quick-filter-tabs .filter-tab { min-width:0 !important; min-height:44px; padding:.5rem .25rem !important; letter-spacing:.03em; }
+    #anuncios-lista .anuncio-metrics { grid-template-columns:repeat(auto-fit,minmax(4.5rem,1fr)) !important; gap:.4rem !important; }
+    #anuncios-lista .metric { min-width:0 !important; border:0; }
+    #anuncios-lista .metric-val { white-space:normal; overflow-wrap:anywhere; }
+    #anuncios-lista .vigencia-acciones { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+    #anuncios-lista .vigencia-acciones .btn-action { min-width:0; padding:.4rem; white-space:normal; }
+    #anuncios-contexto { margin-top:1.25rem; }
+  }
+</style>
 </head>
 <body>
 
 <div class="cursor" id="cursor"></div>
 <div class="cursor-ring" id="cursor-ring"></div>
 
+<dialog id="resolver-busqueda" aria-labelledby="resolver-titulo" aria-describedby="resolver-explicacion">
+  <h2 id="resolver-titulo" class="modal-title">¿Cerrar esta búsqueda?</h2>
+  <p id="resolver-explicacion">Dejará de recibir respuestas y quedará guardada en Mis anuncios. Si volvés a buscar, podés publicar otro anuncio.</p>
+  <form method="dialog" class="vigencia-acciones">
+    <button class="btn-action" value="cancelar" autofocus>Cancelar</button>
+    <button class="btn-action primary" value="resolver">Cerrar búsqueda</button>
+  </form>
+</dialog>
 <!-- MODAL ELIMINAR -->
 <div class="modal-overlay" id="modal-delete" onclick="closeDelete(event)">
   <div class="modal">
@@ -418,7 +460,7 @@
     <div class="page-header">
       <div>
         <div class="page-kicker">Panel de gestión</div>
-        <div class="page-title">Mis <span>anuncios</span></div>
+        <h1 class="page-title">Mis <span>anuncios</span></h1>
         <div class="page-sub">Cargando tus publicaciones...</div>
       </div>
       <div class="header-actions">
@@ -427,18 +469,20 @@
       </div>
     </div>
 
+    <div id="anuncios-contexto">
     <aside class="ba-profile-nudge" data-profile-nudge hidden aria-label="Ideas para tu presentación"></aside>
 
     <section class="manager-hero" aria-label="Cómo funcionan tus anuncios">
       <div>
         <div class="manager-hero-title">Controlá qué aparece en el tablón.</div>
-        <div class="manager-hero-copy"><strong>Activos</strong> se ven públicamente. <strong>Pausados</strong> quedan guardados para reactivar. <strong>Eliminar</strong> saca el anuncio del tablón sin romper mensajes ni respuestas asociadas.</div>
+        <div class="manager-hero-copy"><strong>Activos</strong> se ven en el tablón. Podés reactivar uno <strong>pausado</strong> o republicar uno <strong>vencido</strong>. Una búsqueda <strong>resuelta</strong> queda en tu historial y deja de recibir respuestas. Si eliminás un anuncio, conservás sus conversaciones.</div>
         <a class="ba-play-link" href="https://play.google.com/store/apps/details?id=ar.com.buscarte.app" target="_blank" rel="noopener noreferrer">App para Android <span>Google Play <b aria-hidden="true">↗</b></span></a>
       </div>
       <div class="status-legend">
         <span class="legend-pill">🟢 <strong>Activo</strong></span>
         <span class="legend-pill">⏸ <strong>Pausado</strong></span>
         <span class="legend-pill">🔴 <strong>Vencido</strong></span>
+        <span class="legend-pill">✓ <strong>Resuelta</strong></span>
         <span class="legend-pill">🗑 <strong>Eliminado</strong></span>
       </div>
     </section>
@@ -449,6 +493,8 @@
       <div class="overview-card"><div class="overview-label">Vencidos</div><div class="overview-value" id="overview-vencidos">—</div><div class="overview-sub">conviene republicar</div></div>
       <div class="overview-card"><div class="overview-label">Vistas</div><div class="overview-value" id="overview-vistas">—</div><div class="overview-sub">total acumulado</div></div>
     </section>
+
+    </div>
 
     <div class="filter-tabs" id="quick-filter-tabs">
       <button class="filter-tab active" onclick="filterTab(event,'todos',this)">Todos</button>
@@ -464,6 +510,17 @@
   </div>
 </div>
 
+<script>
+  // Mantener el orden de lectura y de teclado alineado con cada diseño.
+  const anchoMisAnuncios = window.matchMedia('(max-width:900px)');
+  function ubicarContextoAnuncios() {
+    const contexto = document.getElementById('anuncios-contexto');
+    if (anchoMisAnuncios.matches) document.getElementById('anuncios-lista').after(contexto);
+    else document.getElementById('quick-filter-tabs').before(contexto);
+  }
+  ubicarContextoAnuncios();
+  anchoMisAnuncios.addEventListener('change', ubicarContextoAnuncios);
+</script>
 <script src="/assets/vendor/supabase-2.112.3.min.js"></script>
 <script src="/assets/js/buscarte-config.js"></script>
 <script src="/assets/js/buscarte-auth.js"></script>
@@ -486,12 +543,13 @@
 
   const BADGES = { busco:'badge-busco', ofrezco:'badge-ofrezco', jam:'badge-jam', vende:'badge-vendo', vendo:'badge-vendo', clases:'badge-clases' };
   const LABELS = { busco:'🔍 Busco artista', ofrezco:'🙋 Me ofrezco', jam:'📅 Jam / Evento', vende:'🎛️ Vendo / Alquilo', vendo:'🎛️ Vendo / Alquilo', clases:'🎓 Doy clases' };
-  const ESTADO_CLASS = { activo:'estado-activo', pausado:'estado-pausado', vencido:'estado-vencido', eliminado:'estado-vencido' };
-  const ESTADO_LABEL = { activo:'● Activo', pausado:'⏸ Pausado', vencido:'✕ Vencido', eliminado:'✕ Oculto' };
+  const ESTADO_CLASS = { activo:'estado-activo', pausado:'estado-pausado', vencido:'estado-vencido', eliminado:'estado-vencido', resuelto:'estado-resuelto' };
+  const ESTADO_LABEL = { activo:'● Activo', pausado:'⏸ Pausado', vencido:'✕ Vencido', eliminado:'✕ Oculto', resuelto:'✓ Resuelta' };
 
   let currentFilter = { tipo: 'todos' };
   let cardToDelete = null;
   let misAnunciosCargaVersion = 0;
+  const vigenciaEnCurso = new Set();
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -507,6 +565,7 @@
   }
 
   function normalizeTipo(tipo) {
+    if (tipo === 'musico') return 'busco';
     return tipo === 'vendo' ? 'vende' : (tipo || 'busco');
   }
 
@@ -526,6 +585,7 @@
     if (!t) {
       t = document.createElement('div');
       t.id = 'toast-codeo';
+      t.setAttribute('role', 'status');
       document.body.appendChild(t);
     }
     t.className = 'toast-codeo' + (type === 'err' ? ' err' : '');
@@ -558,6 +618,7 @@
 
   function estadoForCard(estado) {
     if (estado === 'pausado') return 'pausado';
+    if (estado === 'resuelto') return 'resuelto';
     if (estado === 'vencido' || estado === 'eliminado') return 'vencido';
     return 'activo';
   }
@@ -577,22 +638,41 @@
     const idAttr = escapeHtml(a.id);
     const idJs = String(a.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const detailUrl = `buscARTE_anuncio_detalle.html?id=${enc(a.id)}`;
+    const gestionaVigencia = !AUTH_RUNTIME && (a.tipo === 'busco' || a.tipo === 'musico') &&
+      String(a.user_id) === String(miId) && !isOculto(a) && 'confirmado_at' in a && 'resuelto_at' in a;
+    const busquedaActiva = gestionaVigencia && a.estado === 'activo';
 
-    let actions = `<a href="${detailUrl}" class="btn-action primary">Ver anuncio →</a>`;
+    let actions = estado === 'resuelto' ? '' : `<a href="${detailUrl}" class="btn-action primary">Ver anuncio →</a>`;
     if (estado === 'activo') actions += `<button class="btn-action" onclick="cambiarEstado('${idJs}','pausado',this)">⏸ Pausar</button>`;
     if (estado === 'pausado') actions += `<button class="btn-action primary" onclick="cambiarEstado('${idJs}','activo',this)">▶ Reactivar</button>`;
     if (estado === 'vencido') actions += `<button class="btn-action primary" onclick="cambiarEstado('${idJs}','activo',this)">🔄 Republicar</button>`;
     actions += `<button class="btn-action danger" onclick="openDeleteModal(this)">🗑 Eliminar</button>`;
+    if (busquedaActiva) {
+      const disabled = vigenciaEnCurso.has(idJs) ? ' disabled' : '';
+      actions = `<div class="vigencia-acciones">
+        <button class="btn-action primary" data-vigencia="confirmar_busqueda" onclick="cambiarVigencia(this)"${disabled}>Sigo buscando</button>
+        <button class="btn-action" data-vigencia="resolver_busqueda" onclick="abrirResolucion(this)"${disabled}>Ya lo resolví</button>
+      </div><details class="vigencia-secundarias"><summary>Más opciones</summary><div class="opciones">${actions}</div></details>`;
+    }
 
     const foto = a.foto_url
       ? `<img src="${escapeHtml(a.foto_url)}" alt="" style="width:56px;height:56px;object-fit:cover;border:1px solid #1c1c1c;flex-shrink:0">`
       : '';
 
-    const extraMetric = tipo === 'jam'
+    let extraMetric = tipo === 'jam'
       ? metricBlock(a.fecha_evento ? new Date(a.fecha_evento).toLocaleDateString('es-AR', { day:'numeric', month:'short' }) : '—', 'Fecha')
       : tipo === 'clases'
         ? metricBlock(a.modalidad || '—', 'Modalidad')
         : metricBlock(price, tipo === 'vende' ? 'Precio' : 'Dato');
+    if (gestionaVigencia && price === '—') extraMetric = '';
+    const fechaVigencia = estado === 'resuelto' ? a.resuelto_at : a.confirmado_at;
+    const fechaValida = fechaVigencia && Number.isFinite(Date.parse(fechaVigencia));
+    const fechaTexto = gestionaVigencia && fechaValida
+      ? (estado === 'resuelto' ? 'Resuelta el ' : 'Última confirmación el ') +
+        new Date(fechaVigencia).toLocaleDateString('es-AR', { day:'numeric', month:'short', year:'numeric', timeZone:'America/Argentina/Buenos_Aires' })
+      : '';
+    const publicacion = timeAgo(a.created_at);
+    const pie = gestionaVigencia ? [publicacion && 'Publicada ' + publicacion.toLowerCase(), fechaTexto].filter(Boolean).join(' · ') : publicacion;
 
     return `<div class="mi-anuncio ${cardClass}" data-estado="${escapeHtml(estado)}" data-tipo="${escapeHtml(tipo)}" data-id="${idAttr}">
       <div class="anuncio-top">
@@ -602,7 +682,7 @@
             <span class="tipo-badge ${badge}">${label}</span>
             <span class="estado-badge ${estadoClass}">${estadoLabel}</span>
           </div>
-          <div class="anuncio-titulo">${escapeHtml(a.titulo || 'Sin título')}</div>
+          <div class="anuncio-titulo" tabindex="-1">${escapeHtml(a.titulo || 'Sin título')}</div>
           <div class="anuncio-preview">${escapeHtml(a.descripcion || '')}</div>
         </div>
       </div>
@@ -613,7 +693,7 @@
       </div>
       <div class="anuncio-actions">
         ${actions}
-        <span class="anuncio-date">${escapeHtml(timeAgo(a.created_at))}</span>
+        <span class="anuncio-date">${escapeHtml(pie)}</span>
       </div>
     </div>`;
   }
@@ -712,13 +792,13 @@
     set('overview-vistas', vistasTotal);
   }
 
-  async function cargarMisAnuncios() {
+  async function cargarMisAnuncios(conservarLista = false) {
     const version = ++misAnunciosCargaVersion;
     const cuenta = miId;
     const vigente = () => version === misAnunciosCargaVersion && cuenta === miId;
     const lista = document.getElementById('anuncios-lista');
     lista.setAttribute('aria-busy', 'true');
-    lista.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--gris);font-size:.88rem">Cargando tus anuncios...</div>';
+    if (!conservarLista) lista.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--gris);font-size:.88rem">Cargando tus anuncios...</div>';
 
     if (!miId) {
       lista.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--gris)">Necesitás estar logueado para ver tus anuncios.<br><a href="buscARTE_login.html" style="color:var(--neon)">Ingresar</a></div>';
@@ -759,8 +839,65 @@
     }
   }
 
+  function abrirResolucion(btn) {
+    if (vigenciaEnCurso.has(btn.closest('.mi-anuncio').dataset.id)) return;
+    const dialog = document.getElementById('resolver-busqueda');
+    dialog.returnValue = '';
+    dialog.onclose = () => {
+      if (dialog.returnValue === 'resolver' && btn.isConnected) cambiarVigencia(btn);
+    };
+    dialog.showModal();
+  }
+
+  async function cambiarVigencia(btn) {
+    const card = btn.closest('.mi-anuncio');
+    const id = card.dataset.id;
+    const accion = btn.dataset.vigencia;
+    const cuenta = miId;
+    if (!cuenta || AUTH_RUNTIME || !btn.isConnected || card.dataset.estado !== 'activo' ||
+        card.dataset.tipo !== 'busco' || vigenciaEnCurso.has(id)) return;
+    const resolver = accion === 'resolver_busqueda';
+    vigenciaEnCurso.add(id);
+    card.setAttribute('aria-busy', 'true');
+    card.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    const mensajeAnterior = btn.textContent;
+    btn.textContent = 'Guardando…';
+    try {
+      const cambio = await gestionarAnuncioRPC(id, accion);
+      if (cuenta !== miId) return;
+      const fecha = resolver ? cambio.resuelto_at : cambio.confirmado_at;
+      if (String(cambio.id) !== id || String(cambio.user_id) !== String(cuenta) || isOculto(cambio) ||
+          cambio.estado !== (resolver ? 'resuelto' : 'activo') || !fecha || !Number.isFinite(Date.parse(fecha))) {
+        throw new Error('Resultado de vigencia inesperado');
+      }
+      const recuperarFoco = card.isConnected && (card.contains(document.activeElement) || document.activeElement === document.body);
+      await cargarMisAnuncios(true);
+      if (cuenta !== miId) return;
+      const actual = document.querySelector(`.mi-anuncio[data-id="${CSS.escape(id)}"]`);
+      if (recuperarFoco && document.activeElement === document.body) {
+        const destino = actual?.querySelector('.anuncio-titulo') ||
+          document.querySelector('#anuncios-lista button, #quick-filter-tabs .active');
+        destino?.focus({ preventScroll:true });
+      }
+      showToast(resolver ? 'Búsqueda resuelta.' : 'Confirmaste que seguís buscando.');
+    } catch (error) {
+      if (cuenta !== miId) return;
+      showToast('No pudimos verificar el cambio. Revisá el estado de tu búsqueda.', 'err');
+      await cargarMisAnuncios(true);
+    } finally {
+      vigenciaEnCurso.delete(id);
+      if (cuenta === miId) {
+        const actual = document.querySelector(`.mi-anuncio[data-id="${CSS.escape(id)}"]`);
+        actual?.removeAttribute('aria-busy');
+        actual?.querySelectorAll('button').forEach(button => { button.disabled = false; });
+      }
+      btn.textContent = mensajeAnterior;
+    }
+  }
+
   async function cambiarEstado(id, nuevoEstado, btn) {
-    if (!id || !miId) return;
+    if (!id || !miId || vigenciaEnCurso.has(String(id))) return;
+    vigenciaEnCurso.add(String(id));
     const original = btn.textContent;
     btn.textContent = 'Guardando...';
     btn.disabled = true;
@@ -778,6 +915,10 @@
       showToast('No se pudo actualizar el anuncio. Revisá permisos/RPC.', 'err');
       btn.textContent = original;
       btn.disabled = false;
+    } finally {
+      vigenciaEnCurso.delete(String(id));
+      document.querySelectorAll(`.mi-anuncio[data-id="${CSS.escape(String(id))}"] [data-vigencia]`)
+        .forEach(button => { button.disabled = false; });
     }
   }
 
@@ -851,6 +992,7 @@
   }
 
   function openDeleteModal(btn) {
+    if (vigenciaEnCurso.has(btn.closest('.mi-anuncio').dataset.id)) return;
     cardToDelete = btn.closest('.mi-anuncio');
     document.getElementById('modal-delete').classList.add('open');
     document.body.style.overflow = 'hidden';

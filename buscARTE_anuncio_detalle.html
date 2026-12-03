@@ -388,6 +388,10 @@
     cursor:none;transition:border-color .2s,color .2s;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem;
   }
   .btn-share:hover { border-color:var(--neon);color:var(--neon); }
+  .closed-search { max-width:40rem; margin:2rem auto; }
+  .closed-search p, .closed-search label { display:block; color:var(--gris); margin-bottom:.8rem; line-height:1.5; }
+  .closed-search textarea { display:block; width:100%; min-height:5rem; margin-bottom:1rem; padding:.75rem; color:var(--blanco); background:var(--negro2); border:1px solid var(--gris2); font:inherit; }
+  .closed-search a { min-height:44px; }
   .quick-info-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#1c1c1c;border:1px solid #1c1c1c;margin-bottom:1.6rem; }
   .quick-info-card { background:var(--negro2);padding:1rem 1.1rem;min-width:0; }
   .quick-info-label { font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gris2);margin-bottom:.35rem; }
@@ -990,6 +994,7 @@
   }
 
   function normalizarTipo(tipo) {
+    if (tipo === 'musico') return 'busco'
     return tipo === 'vendo' ? 'vende' : (tipo || 'busco')
   }
   function dbId(v) {
@@ -1078,6 +1083,17 @@
   function initials(nombre) {
     return String(nombre || 'Usuario').split(' ').filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,2) || '?'
   }
+  const fechaVigencia = new Intl.DateTimeFormat('es-AR', {
+    day:'numeric', month:'short', year:'numeric', timeZone:'America/Argentina/Buenos_Aires'
+  })
+
+  function fechaAnuncio(a) {
+    if (a.tipo !== 'busco' && a.tipo !== 'musico') return timeAgo(a.created_at)
+    const confirmacion = Date.parse(a.confirmado_at)
+    if (Number.isFinite(confirmacion)) return 'Confirmada el ' + fechaVigencia.format(confirmacion)
+    const publicacion = Date.parse(a.created_at)
+    return Number.isFinite(publicacion) ? 'Publicada el ' + fechaVigencia.format(publicacion) : ''
+  }
   function formatFechaEvento(iso) {
     if (!iso) return null
     const d = new Date(iso)
@@ -1100,7 +1116,7 @@
     if (esPropio) {
       return `<div class="sidebar-card is-contact contact-anchor-offset" id="contact-card">
         <div class="sidebar-card-title">Este anuncio es tuyo</div>
-        <div class="sidebar-card-sub">Para pausar, reactivar o eliminar tu publicación, andá a Mis anuncios.</div>
+        <div class="sidebar-card-sub">${tipo === 'busco' ? 'Desde Mis anuncios podés confirmar que seguís buscando o marcar la búsqueda como resuelta.' : 'Para pausar, reactivar o eliminar tu publicación, andá a Mis anuncios.'}</div>
         <a href="buscARTE_mis_anuncios.html" class="btn-ver-perfil">Gestionar anuncio →</a>
       </div>`
     }
@@ -1454,17 +1470,18 @@
     const masAnunciosUrl = 'buscARTE_anuncios.html?' + new URLSearchParams({ tipo: tipoParam, ...(tipo !== 'vende' && RUBRO_COLORS[rubroTablon] ? { rubro: rubroTablon } : {}) }).toString()
     const esPropio = localStorage.getItem('ba_logged') === '1' && String(a.user_id || '') === localStorage.getItem('ba_user_id')
     const actionTitle = esPropio ? 'Gestionar anuncio' : (ACTION_TITLES[tipo] || 'Contactar')
-    const statusLabel = tipo === 'jam' ? 'Evento publicado' : tipo === 'vende' ? 'Marketplace' : tipo === 'clases' ? 'Clases disponibles' : 'Anuncio activo'
+    const statusLabel = tipo === 'busco' ? '' : tipo === 'jam' ? 'Evento publicado' : tipo === 'vende' ? 'Marketplace' : tipo === 'clases' ? 'Clases disponibles' : 'Anuncio activo'
+    const fecha = fechaAnuncio(a)
     const precio = precioTexto(a.precio)
     const f = tipo === 'jam' ? formatFechaEvento(a.fecha_evento) : null
     const quickItems = []
     if (tipo === 'vende' && precio) quickItems.push(['Precio', precio, 'strong'])
     if (tipo === 'jam' && f) quickItems.push(['Fecha', `${f.fecha} · ${f.hora} hs`, 'strong'])
     if (tipo === 'clases' && (a.instrumentos || a.instrumento)) quickItems.push(['Clase', String(a.instrumentos || a.instrumento).split(',')[0], 'strong'])
-    if (zona) quickItems.push([tipo === 'jam' ? 'Lugar' : 'Zona', zona, ''])
+    if (zona && tipo !== 'busco') quickItems.push([tipo === 'jam' ? 'Lugar' : 'Zona', zona, ''])
     if (tipo === 'vende' && a.condicion) quickItems.push(['Estado', a.condicion, ''])
     if (tipo === 'clases' && a.modalidad) quickItems.push(['Modalidad', a.modalidad, ''])
-    if (tags.length) quickItems.push(['Tags', [...new Set(tags)].slice(0,3).join(' · '), ''])
+    if (tags.length && tipo !== 'busco') quickItems.push(['Tags', [...new Set(tags)].slice(0,3).join(' · '), ''])
     const quickHTML = quickItems.slice(0,3).map(([k,v,cls]) => `<div class="quick-info-card"><div class="quick-info-label">${escapeHtml(k)}</div><div class="quick-info-value ${cls || ''}">${escapeHtml(v)}</div></div>`).join('')
 
     document.getElementById('page-wrap').innerHTML = `<div class="breadcrumb">
@@ -1479,7 +1496,7 @@
       <div class="detail-hero-top">
         <div class="hero-type-wrap">
           <span class="anuncio-tipo-badge ${badge}" style="margin-bottom:0">${label}</span>
-          <span class="hero-status-chip">${escapeHtml(statusLabel)}</span>
+          ${statusLabel ? `<span class="hero-status-chip">${escapeHtml(statusLabel)}</span>` : ''}
         </div>
         <div class="hero-actions">
           <button class="btn-share" onclick="shareAnuncio()">Compartir</button>
@@ -1489,7 +1506,7 @@
       <div class="hero-meta">
         <a href="buscARTE_perfil_publico.html?id=${encodeURIComponent(a.user_id || '')}">Publicado por ${escapeHtml(autor.nombre || 'Usuario')}</a>
         ${zona ? `<span>📍 ${escapeHtml(zona)}</span>` : ''}
-        <span>🕐 ${escapeHtml(timeAgo(a.created_at))}</span>
+        ${fecha ? `<span>🕐 ${escapeHtml(fecha)}</span>` : ''}
         <span>👁 ${escapeHtml(a.vistas || 0)} vistas</span>
       </div>
       <div class="hero-action-row">
@@ -1560,7 +1577,7 @@
     }
 
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios?id=eq.${encodeURIComponent(id)}&select=*`, { headers: hdrs })
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/anuncios?id=eq.${encodeURIComponent(id)}&select=*`, { headers: hdrs, cache:'no-store' })
       if (!res.ok) {
         const errText = await res.text()
         console.error('Error cargando anuncio:', res.status, errText)
@@ -1576,6 +1593,11 @@
       const esDueno = miIdView && String(a.user_id) === String(miIdView)
       const estadoA = String(a.estado || '').toLowerCase().trim()
       const ocultoA = a.oculto === true || String(a.oculto || '').toLowerCase() === 'true'
+      if ((a.tipo === 'busco' || a.tipo === 'musico') && (estadoA === 'resuelto' || a.resuelto_at)) {
+        if (!ocultoA && estadoA === 'resuelto') mostrarBusquedaResuelta()
+        else mostrarError('Este anuncio ya no está disponible.')
+        return
+      }
       const inactivo = ocultoA || (estadoA && !['activo','activa','publicado','publicada'].includes(estadoA))
       if (inactivo && !esDueno) {
         mostrarError('Este anuncio ya no está disponible.')
@@ -1621,6 +1643,22 @@
     </div>`
   }
 
+  function mostrarBusquedaResuelta(borrador) {
+    const wrap = document.getElementById('page-wrap')
+    document.title = 'buscARTE — Búsqueda resuelta'
+    wrap.innerHTML = `<section class="detail-hero-card closed-search">
+      <h1 class="hero-title" tabindex="-1">Esta búsqueda ya se resolvió</h1>
+      ${borrador !== undefined
+        ? '<label for="borrador-cerrado">Tu mensaje no se envió. Podés copiar lo que escribiste.</label><textarea id="borrador-cerrado" readonly></textarea>'
+        : ''}
+      <a class="btn-share" href="buscARTE_anuncios.html?tipo=busco">Ver búsquedas abiertas</a>
+    </section>`
+    if (borrador !== undefined) {
+      wrap.querySelector('textarea').value = borrador
+      wrap.querySelector('h1').focus()
+    }
+  }
+
   async function sendMsg(btn, desdeAsistencia = false) {
     const ta = btn.previousElementSibling
     const original = ta?.value
@@ -1652,6 +1690,13 @@
       const msgRes = await window.BuscARTEEnvios.enviar(`${SUPABASE_URL}/rest/v1/mensajes`, hdrs, {
         de_user_id: dbId(miId), para_user_id: dbId(paraId), anuncio_id: dbId(anuncioId), contenido: texto
       })
+      if (msgRes.status === 409) {
+        const motivo = await msgRes.json().catch(() => null)
+        if (motivo?.code === 'BUSQUEDA_RESUELTA') {
+          mostrarBusquedaResuelta(ta.value)
+          return false
+        }
+      }
       if (!msgRes.ok) throw new Error('No se pudo confirmar el mensaje')
       try { window.MetaAds?.trackOnce('Contact', {
         content_type: 'artistic_ad'

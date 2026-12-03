@@ -495,7 +495,10 @@
     display:block;
     border:1px solid #1c1c1c;
   }
-  .anuncio-respond { text-decoration:none; display:inline-block; }
+  #anuncios-lista .anuncio-respond {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:48px; text-decoration:none;
+  }
   .empty-actions { display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap; margin-top:1.2rem; }
   .empty-action {
     border:1px solid var(--gris3);
@@ -2406,6 +2409,18 @@
     return { str: `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]} · ${hora}hs`, pasado: d < new Date() }
   }
 
+  const fechaVigencia = new Intl.DateTimeFormat('es-AR', {
+    day:'numeric', month:'short', year:'numeric', timeZone:'America/Argentina/Buenos_Aires'
+  })
+
+  function fechaAnuncio(a, tipo) {
+    if (tipo !== 'busco') return timeAgo(a.created_at)
+    const confirmacion = Date.parse(a.confirmado_at)
+    if (Number.isFinite(confirmacion)) return 'Confirmada el ' + fechaVigencia.format(confirmacion)
+    const publicacion = Date.parse(a.created_at)
+    return Number.isFinite(publicacion) ? 'Publicada el ' + fechaVigencia.format(publicacion) : ''
+  }
+
   function buildAnuncioCard(a, autorNombre) {
     const tipo = canonicalTipo(a.tipo)
     if (tipo === 'vende') return buildMarketplaceCard(a, autorNombre)
@@ -2414,12 +2429,12 @@
     const label = tipo === 'busco' ? getLabelBusco(a) : tipo === 'jam' ? getLabelJam(a) : tipo === 'ofrezco' ? getLabelOfrezco(a) : (LABELS[tipo] || escapeHtml(tipo))
     const respondText = RESPOND_TEXT[tipo] || 'Ver anuncio →'
     const tags = [a.instrumentos, a.instrumento, a.generos, a.tags, a.categoria_producto, a.nivel, a.modalidad]
-      .filter(Boolean).join(',').split(',').map(t=>t.trim()).filter(Boolean).slice(0,4)
+      .filter(Boolean).join(',').split(',').map(t=>t.trim()).filter(Boolean)
     const zona = a.zona || a.lugar || ''
     let precio = a.precio || a.precio_entrada || ''
     if (precio && /^\d/.test(String(precio).trim())) precio = '$' + String(precio).trim()
     if (tipo === 'clases' && /^\$\s*\d/.test(String(precio))) precio = precio + '/h'
-    const tagsHTML = [...tags, precio].filter(Boolean).map(t=>`<span class="anuncio-tag">${escapeHtml(t)}</span>`).join('')
+    const tagsHTML = [...new Set(tags)].slice(0,4).concat(precio).filter(Boolean).map(t=>`<span class="anuncio-tag">${escapeHtml(t)}</span>`).join('')
     const fechaInfo = (tipo === 'jam' && a.fecha_evento) ? formatFecha(a.fecha_evento) : null
     const fechaHTML = fechaInfo ? `<div class="anuncio-fecha${fechaInfo.pasado ? ' anuncio-pasado' : ''}"><span class="anuncio-fecha-icon">📅</span>${escapeHtml(fechaInfo.str)}</div>` : ''
     const fotoHTML = a.foto_url ? `<img src="${escapeHtml(a.foto_url)}" class="anuncio-flyer" alt="Imagen del anuncio" loading="lazy">` : ''
@@ -2442,7 +2457,7 @@
         </a>
         ${tagsHTML}
         ${zona ? `<span class="anuncio-location">📍 ${escapeHtml(zona)}</span>` : ''}
-        <span class="anuncio-time">${escapeHtml(timeAgo(a.created_at))}</span>
+        <span class="anuncio-time">${escapeHtml(fechaAnuncio(a, tipo))}</span>
         <span class="anuncio-likes" id="likes-${id}" style="display:none"></span>
         <a class="anuncio-respond" href="${detalleUrl}" onclick="event.stopPropagation()">${escapeHtml(respondText)}</a>
       </div>
@@ -2590,6 +2605,7 @@
     if (a.oculto === true || String(a.oculto || '').toLowerCase() === 'true') return false
     const estado = String(a.estado || '').toLowerCase().trim()
     if (estado && !['activo','activa','publicado','publicada'].includes(estado)) return false
+    if (canonicalTipo(a.tipo) === 'busco' && a.resuelto_at) return false
     // Defensa: filas incompletas/basura sin tipo real (no provienen del flujo de publicación)
     if (canonicalTipo(a.tipo) === 'todos') return false
 

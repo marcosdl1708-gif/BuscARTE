@@ -186,9 +186,14 @@ async function withBackend(options, action) {
         assert.equal(body.p_user_id,'701');
         return reply(200,[{id:91,user_id:701,estado:'pausado',oculto:false}]);
       }
+      if(url.pathname==='/rest/v1/rpc/gestionar_vigencia_busqueda') {
+        if(options.adUnavailable)return reply(400,{code:'P0001',message:'BUSQUEDA_NO_DISPONIBLE'});
+        return reply(200,[{id:91,user_id:701,oculto:false,estado:'resuelto',confirmado_at:null,resuelto_at:'2026-12-01T00:00:00Z'}]);
+      }
       if(url.pathname==='/rest/v1/rpc/vencer_anuncios_viejos')return reply(200,0);
       if(url.pathname==='/rest/v1/rpc/registrar_vista_anuncio')return reply(200,true);
       if(url.pathname==='/rest/v1/rpc/enviar_mensaje_web') {
+        if(options.adClosedDuringSend)return reply(400,{code:'P0001',message:'BUSQUEDA_RESUELTA'});
         if(options.atomicFailure)return reply(400,{code:'22023',message:'INVALID_CONVERSATION'});
         const nuevo=!state.messageSaved;
         state.messageSaved=true;
@@ -196,6 +201,8 @@ async function withBackend(options, action) {
       }
       if(url.pathname==='/rest/v1/anuncios') {
         if(method==='POST')return reply(201,[{...body,id:92}]);
+        if(options.oldAdSchema && url.searchParams.get('select').includes('confirmado_at'))return reply(400,{code:'42703',message:'column anuncios.confirmado_at does not exist'});
+        if(options.adRows)return reply(200,options.adRows.map(row=>projection(row,url.searchParams.get('select'))));
         const adId=url.searchParams.get('id');
         if(adId?.startsWith('eq.'))return reply(200,[{
           id:Number(adId.slice(3)),user_id:702,tipo:options.adType || 'jam',estado:options.adState || 'activo',oculto:!!options.hiddenAd
@@ -906,5 +913,55 @@ test('every ad management action uses verified owner, rejects spoofs and never e
     assert.equal((await datos(request('/rest/v1/rpc/gestionar_anuncio',{method:'POST',body:{p_anuncio_id:91,p_user_id:701,p_accion:'arbitrary'}}))).status,403);
     assert.equal(apiCalls('/rest/v1/perfiles','PATCH').length,0);
     assert(apiCalls('/rest/v1/rpc/gestionar_anuncio').every(call=>call.body.p_user_id==='701'));
+  });
+});
+
+test('search status is server-owned, session-bound and unavailable ads return a conflict',async()=>{
+  const manage=(action,uid=701,options={})=>datos(request('/rest/v1/rpc/gestionar_anuncio',{
+    method:'POST',body:{p_anuncio_id:91,p_user_id:uid,p_accion:action},...options}));
+  await withBackend({},async({apiCalls})=>{
+    assert.equal((await manage('resolver_busqueda',701,{signed:false})).status,401);
+    assert.equal((await manage('confirmar_busqueda',702)).status,403);
+    assert.equal((await manage('confirmar_busqueda')).status,200);
+    assert.equal((await manage('resolver_busqueda')).status,200);
+    const calls=apiCalls('/rest/v1/rpc/gestionar_vigencia_busqueda');
+    assert.deepEqual(calls.map(call=>call.body.p_user_id),['701','701']);
+    assert.equal((await datos(request('/rest/v1/rpc/gestionar_vigencia_busqueda',{method:'POST',body:{}}))).status,403);
+    for(const field of ['confirmado_at','resuelto_at']){
+      const response=await datos(request('/rest/v1/anuncios',{method:'POST',body:{user_id:701,tipo:'busco',titulo:'Fixture',[field]:'2000-01-01'}}));
+      assert.equal(response.status,403);
+    }
+  });
+  await withBackend({adUnavailable:true},async()=>{
+    const r=await manage('confirmar_busqueda');assert.equal(r.status,409);
+    assert.equal((await r.json()).code,'BUSQUEDA_NO_DISPONIBLE');
+  });
+});
+
+test('resolved detail reveals only its status, ordinary listings exclude resolved rows and owner retains history',async()=>{
+  const row={id:91,tipo:'busco',estado:'resuelto',user_id:701,contacto_evento:'private-fixture',resuelto_at:'2026-12-01T00:00:00Z'};
+  await withBackend({adRows:[row]},async({apiCalls})=>{
+    const read=(query,signed=false)=>datos(request('/rest/v1/anuncios?'+query,{signed}));
+    assert.deepEqual(await (await read('id=eq.91&select=*')).json(),[{id:91,tipo:'busco',estado:'resuelto',resuelto_at:row.resuelto_at}]);
+    assert.deepEqual(await (await read('id=eq.91&select=user_id,contacto_evento')).json(),[{}]);
+    await read('select=*');
+    assert.match(apiCalls('/rest/v1/anuncios').at(-1).url.searchParams.get('and'),/estado.neq.resuelto/);
+    assert.deepEqual(await (await read('user_id=eq.701&select=*',true)).json(),[row]);
+    assert.equal(apiCalls('/rest/v1/anuncios').at(-1).url.searchParams.has('and'),false);
+  });
+  await withBackend({oldAdSchema:true,adRows:[{id:91,tipo:'busco',estado:'activo'}]},async({apiCalls})=>{
+    const detail=await datos(request('/rest/v1/anuncios?id=eq.91&select=*',{signed:false}));
+    assert.equal(detail.status,200);
+    assert.deepEqual(await detail.json(),[{id:91,tipo:'busco',estado:'activo'}]);
+    assert.equal(apiCalls('/rest/v1/anuncios').length,2);
+  });
+});
+
+test('atomic message conflict from a newly resolved ad preserves its reason',async()=>{
+  await withBackend({adClosedDuringSend:true},async({notifications})=>{
+    const result=await datos(request('/rest/v1/mensajes',{method:'POST',body:{
+      de_user_id:701,para_user_id:702,anuncio_id:91,contenido:'Consulta',request_id:'1720bab1-2d00-4ef5-afac-96b98ea69a5a'}}));
+    assert.equal(result.status,409);assert.equal((await result.json()).code,'BUSQUEDA_RESUELTA');
+    assert.deepEqual(notifications,[]);
   });
 });
