@@ -26,10 +26,23 @@ test('los enlaces de contacto conservan el destino al abrir sin red y al reinten
   const page = await context.newPage();
   await page.goto(origin);
   await page.evaluate(async () => {
+    const legacy = await caches.open('buscarte-v39-avisos');
+    await legacy.put('/p/43', new Response('Perfil anterior'));
+    await caches.open('cache-otra-aplicacion');
     await navigator.serviceWorker.register('/sw.js');
-    await navigator.serviceWorker.ready;
+    const {active} = await navigator.serviceWorker.ready;
+    if (active.state !== 'activated') {
+      await new Promise(resolve => active.addEventListener('statechange', () => {
+        if (active.state === 'activated') resolve();
+      }));
+    }
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const cacheNames = await page.evaluate(() => caches.keys());
+  assert.ok(!cacheNames.includes('buscarte-v39-avisos'));
+  assert.ok(cacheNames.includes('cache-otra-aplicacion'));
+  const cacheName = cacheNames.find(key => key.startsWith('buscarte-v'));
+  assert.ok(cacheName);
   const routes = [
     ['/buscarte_mensajes?conv=12', 'abrir tus mensajes'],
     ['/buscARTE_perfil_publico.html?id=42', 'ver este perfil'],
@@ -52,11 +65,13 @@ test('los enlaces de contacto conservan el destino al abrir sin red y al reinten
     assert.equal(page.url(), target);
     assert.equal(await page.locator('h1').innerText(), 'En línea');
   }
-  const cached = await page.evaluate(async () => {
+  const cached = await page.evaluate(async name => {
     await fetch('/p/43');
-    const cache = await caches.open((await caches.keys())[0]);
+    await fetch('/.netlify/images?url=foto-de-prueba');
+    const cache = await caches.open(name);
     return (await cache.keys()).map(request => request.url);
-  });
+  }, cacheName);
+  assert.ok(cached.some(href => new URL(href).pathname === '/assets/js/muestras.js'));
   assert.ok(cached.every(href => !new URL(href).search && !new URL(href).pathname.startsWith('/p/')),
     'Los enlaces personales no quedan como claves de caché');
 });

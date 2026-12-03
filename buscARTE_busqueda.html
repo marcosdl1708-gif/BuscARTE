@@ -1480,7 +1480,7 @@
       const bridgeAfter = Math.min(5, Math.min(PER_PAGE, pageItems.length) - 1);
       pageItems.forEach((p, i) => {
         grid.insertAdjacentHTML('beforeend', buildCard(p));
-        if (!append && filtered.length > 3 && i === bridgeAfter) {
+        if (!append && i === bridgeAfter) {
           grid.insertAdjacentHTML('beforeend', buildAdBridgeCard());
         }
       });

@@ -11,6 +11,7 @@
     "test:registro": "node --test scripts/registro-captcha.test.cjs",
     "test:anuncios": "node --test scripts/anuncios-publicacion.test.cjs scripts/proyectos-registro.test.cjs scripts/vigencia-autor.test.cjs scripts/busquedas-vigencia-lector.test.cjs",
     "test:anuncios-sql": "node --test scripts/vigencia-busquedas-sql.test.mjs scripts/informe-resultados-busquedas.test.mjs",
+    "test:recorrido": "node --test scripts/recorrido-completo.test.cjs",
     "test:multidisciplina": "node --test scripts/disciplinas-frontend.test.cjs",
     "test:cursor": "node --test scripts/cursor-regression.test.cjs",
     "test:escena": "node --test scripts/escena-release.test.cjs scripts/escena-reported-layout.test.cjs",

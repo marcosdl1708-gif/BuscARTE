@@ -14,7 +14,8 @@ const roles = {
   negocio: { step: 'negocio-contacto', box: 'hcaptcha-box', create: 'crearNegocio' },
   visitante: { step: 'visitante', box: 'hcaptcha-box-visitante', create: 'crearVisitante' }
 };
-const rpcKeys = ['p_email', 'p_password', 'p_nombre', 'p_provincia', 'p_ciudad', 'p_barrio', 'p_instrumento',
+const rpcKeys = ['captcha_token', 'email_marketing_opt_in', 'terms_version', 'terms_accepted',
+  'p_email', 'p_password', 'p_nombre', 'p_provincia', 'p_ciudad', 'p_barrio', 'p_instrumento',
   'p_generos', 'p_disponibilidad', 'p_referentes', 'p_bio', 'p_tipo_cuenta', 'p_rubro', 'p_campos_especificos'].sort();
 // Independent expectations: presentation can broaden a label without renaming
 // the established rubro values, section IDs or serialized profile keys.
@@ -63,6 +64,7 @@ async function setup(t, options = {}) {
   const width = options.width || 390;
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: 'block' });
   const calls = { rpc: [], emails: [], optional: [], secure:[], events:[], unexpected: [], errors: [], alerts: [] };
+  let sessionUser = null;
   let releaseRpc;
   const rpcGate = new Promise(resolve => { releaseRpc = resolve; });
   if (!options.pending) releaseRpc();
@@ -76,7 +78,7 @@ async function setup(t, options = {}) {
   await context.addInitScript(() => { localStorage.setItem('buscarte_meta_consent_v1', 'denied'); });
   await context.route('**/*', async route => {
     const request = route.request();
-    const url = new URL(request.url());
+    let url = new URL(request.url());
     const method = request.method();
     if (url.origin === origin && method === 'GET') {
       if (url.pathname === '/buscARTE_registro.html') return route.fulfill({ contentType: 'text/html', body: source });
@@ -93,12 +95,29 @@ async function setup(t, options = {}) {
       return route.fulfill({ contentType: 'application/javascript', body: fakeCaptcha() });
     }
     if (url.hostname === 'fonts.googleapis.com' && method === 'GET') return route.fulfill({ contentType: 'text/css', body: '' });
-    if (url.hostname === 'xiaanchoanxmampegoay.supabase.co') {
+    if (url.origin === origin && url.pathname === '/.netlify/functions/sesion' && method === 'GET') {
+      return route.fulfill({status:sessionUser ? 200 : 401,contentType:'application/json',body:JSON.stringify(sessionUser ? {user:sessionUser} : {code:'SESSION_REQUIRED'})});
+    }
+    if (url.origin === origin && url.pathname === '/.netlify/functions/datos') {
+      url = new URL(url.searchParams.get('path'), 'https://fixture.invalid');
+      assert.equal(url.origin, 'https://fixture.invalid');
+      assert.equal(request.headers().authorization, undefined);
+      assert.equal(request.headers().apikey, undefined);
       if (url.pathname === '/rest/v1/rpc/registrar_usuario' && method === 'POST') {
-        calls.rpc.push(request.postDataJSON());
+        const registration = request.postDataJSON();
+        calls.rpc.push(registration);
+        assert.equal(registration.captcha_token, 'onboarding-fixture-token');
+        assert.equal(registration.terms_accepted, true);
+        assert.equal(registration.terms_version, '2026-10-15');
+        assert.equal(registration.email_marketing_opt_in, false);
         await rpcGate;
         if (options.abortRpc) return route.abort('connectionfailed');
-        const body = Object.hasOwn(options, 'rpcResult') ? options.rpcResult : { id: 'onboarding-fixture-only' };
+        const body = Object.hasOwn(options, 'rpcResult') ? options.rpcResult : { id: 210 };
+        const id = (Array.isArray(body) ? body[0] : body)?.id;
+        if ((!options.rpcStatus || options.rpcStatus === 200) && id) {
+          sessionUser = {id,nombre:registration.p_nombre,email:registration.p_email,tipo_cuenta:registration.p_tipo_cuenta,
+            rubro:registration.p_rubro,referentes:registration.p_referentes,generos:registration.p_generos};
+        }
         return route.fulfill({ status: options.rpcStatus || 200, contentType: 'application/json', body: JSON.stringify(body) });
       }
       if (url.pathname === '/rest/v1/artistas_sugeridos' && ['GET', 'POST', 'PATCH'].includes(method)) {
@@ -114,6 +133,10 @@ async function setup(t, options = {}) {
     if (url.origin===origin && url.pathname==='/.netlify/functions/guardar-perfil' && method==='POST') {
       const body=request.postDataJSON(); calls.secure.push(body); calls.events.push(body.operation==='verify'?'verify':Object.hasOwn(body.changes,'foto_url')?'photo':'age');
       const status=body.operation==='verify'?(options.verifyStatus||200):options.secureStatus||200;
+      if (status === 401) {
+        sessionUser = null;
+        return route.fulfill({status,contentType:'application/json',body:JSON.stringify({code:'SESSION_REQUIRED'})});
+      }
       const rows=Object.hasOwn(options,'secureRows')?options.secureRows:[{id:body.profileId,...body.changes}];
       return route.fulfill({status,contentType:'application/json',body:JSON.stringify(rows)});
     }
@@ -125,6 +148,7 @@ async function setup(t, options = {}) {
     return route.abort();
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(7000);
   page.on('pageerror', error => calls.errors.push(error.message));
   page.on('dialog', async dialog => { calls.alerts.push(dialog.message()); await dialog.dismiss(); });
   await page.goto(origin + '/buscARTE_registro.html');
@@ -138,6 +162,7 @@ async function setup(t, options = {}) {
     await page.locator('#reg-nombre').fill(fields.name ?? 'Persona sintética');
     await page.locator('#reg-email').fill(fields.email ?? 'persona@example.invalid');
     await page.locator('#reg-password').fill(fields.password ?? 'Fixture-only-123!');
+    await page.locator('#reg-terms-accepted').check();
     if (fields.province !== '') await page.locator('#sel-provincia').selectOption(fields.province ?? 'Buenos Aires');
   }
   async function final(role = 'artista', rubro = 'danza') {
@@ -218,8 +243,8 @@ for (const [rubro, expected] of Object.entries(artistRubros)) for (const width o
     for (const key of ['p_ciudad', 'p_barrio', 'p_instrumento', 'p_generos', 'p_disponibilidad', 'p_referentes', 'p_bio']) assert.equal(body[key], '', key + ' stays genuinely optional');
     assert.deepEqual(body.p_campos_especificos, {});
     assert.deepEqual(f.calls.optional, []);
-    assert.equal(f.calls.emails.length, 1);
-    assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), 'onboarding-fixture-only');
+    assert.equal(f.calls.emails.length, 0);
+    assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), '210');
     assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_rubro')), rubro);
     assert.equal(await f.page.locator('#exito-btn').getAttribute('href'), 'buscARTE_busqueda.html?rubro=' + rubro);
     assert.equal(await f.page.locator('#exito-completar').isVisible(), true);
@@ -282,7 +307,7 @@ for (const [rubro, expected] of Object.entries(artistRubros)) {
     assert.equal(body.p_generos, rubro === 'musica' ? 'Rock' : '');
     assert.equal(body.p_referentes, '');
     assert.deepEqual(f.calls.optional, [], 'No unrelated references, photo or profile writes');
-    assert.equal(f.calls.emails.length, 1, 'The existing welcome flow remains exactly once');
+    assert.equal(f.calls.emails.length, 0, 'Welcome email is delivered by the server only');
     assert.ok((await f.page.locator('#exito-sub').innerText()).includes(expected.success));
     assert.equal(await f.page.locator('#exito-btn').getAttribute('href'), 'buscARTE_busqueda.html?rubro=' + rubro);
   });
@@ -359,7 +384,7 @@ for (const role of Object.keys(roles)) {
     assert.equal(f.calls.rpc.length, 1);
     f.releaseRpc(); await f.active('exito');
     assert.equal(f.calls.rpc.length, 1);
-    assert.equal(f.calls.emails.length, role === 'artista' ? 1 : 0);
+    assert.equal(f.calls.emails.length, 0);
     await f.page.evaluate(({ create, step }) => {
       void window[create](document.querySelector('#step-' + step + ' .btn-next'));
     }, roles[role]);
@@ -394,14 +419,17 @@ for (const role of Object.keys(roles)) {
 
 test('network failure on quick signup cannot create a local logged-in state', async t => {
   const f = await setup(t, { abortRpc: true });
-  await f.final(); await f.solve(); await f.submit(); await f.captcha('ready');
+  await f.final(); await f.solve(); await f.submit(); await f.active('exito');
+  assert.match(await f.page.locator('#exito-sub').innerText(), /No pudimos confirmar si se creó tu cuenta/);
+  assert.equal(await f.page.locator('#exito-btn').getAttribute('href'), 'buscARTE_login.html');
+  await f.page.evaluate(() => crearPerfil(document.querySelector('#step-perfil .btn-next')));
   assert.equal(f.calls.rpc.length, 1); await f.noSession();
 });
 
 test('RPC array response remains compatible with shortened signup', async t => {
-  const f = await setup(t, { rpcResult: [{ id: 'array-fixture-only' }] });
+  const f = await setup(t, { rpcResult: [{ id: 211 }] });
   await f.final(); await f.solve(); await f.submit(); await f.active('exito');
-  assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), 'array-fixture-only');
+  assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), '211');
 });
 
 for (const [role, method] of [['artista', 'setItem'], ['negocio', 'setItem'], ['visitante', 'setItem'], ['negocio', 'removeItem'], ['visitante', 'removeItem']]) {
@@ -432,7 +460,7 @@ for (const role of Object.keys(roles)) {
     await f.final(role); await f.solve(role);
     await f.page.evaluate(() => { window.MetaAds = { trackOnce() { throw new Error('Synthetic analytics failure'); } }; });
     await f.submit(role); await f.active('exito');
-    assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), 'onboarding-fixture-only');
+    assert.equal(await f.page.evaluate(() => localStorage.getItem('ba_user_id')), '210');
     assert.equal(f.calls.rpc.length, 1);
     assert.notEqual(await f.page.locator('#exito-btn').getAttribute('href'), 'buscARTE_login.html', 'Successful session stays usable despite optional analytics failing');
   });
@@ -557,15 +585,14 @@ for (const role of ['artista','negocio']) {
     const f=await setup(t); await optionalPhoto(f,role,role==='artista');
     assert.deepEqual(f.calls.events,role==='artista'?['age','verify','upload','photo']:['verify','upload','photo']);
     const upload=f.calls.optional.find(c=>c.method==='POST' && c.path.startsWith('/storage/'));
-    assert.match(upload.path,/\/fotos-perfil\/onboarding-fixture-only-\d{10,16}\.png$/);
+    assert.match(upload.path,/\/fotos-perfil\/210-\d{10,16}\.png$/);
     for (const body of f.calls.secure) {
-      assert.equal(body.profileId,'onboarding-fixture-only');
-      assert.equal(body.email,'persona@example.invalid');
-      assert.equal(body.password,'Fixture-only-123!');
+      assert.equal(body.profileId,210);
+      assert.deepEqual(Object.keys(body).sort(), ['changes', 'operation', 'profileId']);
     }
     const photo=f.calls.secure.find(c=>Object.hasOwn(c.changes,'foto_url'));
     assert.deepEqual(Object.keys(photo.changes),['foto_url']);
-    assert.match(photo.changes.foto_url,/\/onboarding-fixture-only-\d{10,16}\.png$/);
+    assert.match(photo.changes.foto_url,/\/210-\d{10,16}\.png$/);
     assert.equal(await f.page.locator('#reg-password').inputValue(),'');
     assert.match(await f.page.locator('#exito-opcionales').textContent(),/qued.*guardad/);
     assert.equal(await f.page.locator('#exito-opcionales-link').isVisible(),false);
@@ -583,7 +610,10 @@ for (const [label,options,events] of [
     const f=await setup(t,options); await optionalPhoto(f);
     assert.deepEqual(f.calls.events,events);
     assert.equal(f.calls.rpc.length,1);
-    assert.equal(await f.page.evaluate(()=>localStorage.getItem('ba_logged')),'1');
+    const expired = options.verifyStatus === 401;
+    assert.equal(await f.page.evaluate(()=>localStorage.getItem('ba_logged')), expired ? null : '1');
+    assert.equal(await f.page.evaluate(()=>BuscARTESesion.status), expired ? 'anonymous' : 'verified');
+    if (expired) assert.match(await f.page.locator('#ba-session-notice').innerText(), /sesión venció/i);
     assert.match(await f.page.locator('#exito-opcionales').textContent(),/No pudimos confirmar.*foto/);
     assert.equal(await f.page.locator('#exito-opcionales-link').isVisible(),true);
     assert.equal(await f.page.locator('#exito-opcionales-link').getAttribute('href'),'buscARTE_perfil.html#completar');
@@ -602,7 +632,7 @@ test('optional age failure is explicit and never retries signup or claims that a
   assert.match(await f.page.locator('#exito-opcionales').textContent(),/No pudimos confirmar.*edad/);
   assert.equal(f.calls.rpc.length,1);
 });
-for (const rows of [[{id:'onboarding-fixture-only'}],[{id:'onboarding-fixture-only',edad:25}]]) {
+for (const rows of [[{id:210}],[{id:210,edad:25}]]) {
   test('optional age requires its represented value, not just the expected profile ID',async t=>{
     const f=await setup(t,{secureRows:rows});await f.final();
     await f.page.locator('#registro-perfil-opcional > summary').click();

@@ -39,12 +39,21 @@ async function fixture(t, profile, opts = {}) {
 for (const width of [320,390]) {
   test('Perfil público a ' + width + ' px muestra un trabajo, conserva enlaces previos y permite contactar', async t => {
     const videos = 'javascript:alert(1), https://soundcloud.com/demo/tema,https://instagram.com/reel/123, https://instagram.com/demo, https://example.org/folio?coords=1,2';
-    const {page:p} = await fixture(t, {...artist,videos}, {width});
+    const {page:p} = await fixture(t, {...artist,videos,barrio:'Palermo',ciudad:'Buenos Aires (CABA)',
+      bio:'Fotografía editorial en estudio y exteriores.',campos_especificos:{rol:['Fotógrafo'],especialidad:['Moda']}},
+      {width,height:width===320?568:844});
     await p.locator('#work-samples').waitFor();
     const first = p.locator('#perfil-videos > a');
     assert.match(await first.innerText(), /Escuchar en SoundCloud/);
     assert.equal(await first.getAttribute('href'), 'https://soundcloud.com/demo/tema');
     assert.ok((await first.boundingBox()).height >= 44);
+    const contact = p.locator('#contact-profile-btn');
+    const play = p.locator('.hero-content .ba-play-link');
+    const [button,nav] = await Promise.all([contact.boundingBox(),p.locator('.mobile-bottom-nav').boundingBox()]);
+    assert.ok(button.height >= 44 && button.y + button.height <= nav.y, 'Contacto completo sobre la barra inferior');
+    assert.equal(await play.count(),1);
+    assert.equal(await play.evaluate(link => Boolean(document.getElementById('contact-profile-btn')
+      .compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING)),true);
     assert.equal(await p.locator('#perfil-videos details a:visible').count(), 0);
     await p.getByText('Ver otros 3 enlaces').click();
     const rest = p.locator('#perfil-videos details a');
@@ -59,6 +68,19 @@ for (const width of [320,390]) {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   });
 }
+
+test('al ampliar la ventana el único enlace a Android recupera su lugar de escritorio', async t => {
+  const {page} = await fixture(t, artist, {width:390});
+  const link=page.locator('.hero-content a.ba-play-link');
+  await page.locator('#contact-profile-btn').waitFor();
+  await page.setViewportSize({width:1366,height:768});
+  await page.waitForFunction(()=>document.querySelector('.hero-content .profile-main > .ba-play-link'));
+  assert.equal(await link.count(),1);
+  assert.equal(await link.getAttribute('href'),'https://play.google.com/store/apps/details?id=ar.com.buscarte.app');
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('.hero-content > .ba-play-link').waitFor();
+  assert.equal(await link.count(),1);
+});
 
 test('Los perfiles ajenos sin trabajos elegidos no convierten sus redes en muestras', async t => {
   const {page} = await fixture(t, {...artist, redes:JSON.stringify({Instagram:'artista'}), videos:'https://usuario:clave@example.org, data:text/html,foo'});

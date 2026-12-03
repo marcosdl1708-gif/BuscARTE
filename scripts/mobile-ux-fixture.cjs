@@ -1,5 +1,5 @@
-/* Shared mobile UX fixture: actual public sources, synthetic identities/data,
- * fail-closed network. No listener, preview dependency or real backend call. */
+/* Public sources and synthetic accounts. Only an explicitly supplied loopback
+ * server can serve page navigations; backend requests stay inside the fixture. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,10 @@ function snapshot() {
     .map(file => [file, fs.readFileSync(path.join(root, file))]));
 }
 async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_busqueda.html', width = 390,
-  height = 844, user = null, profiles = [], availablePush = {}, api, init, historyState, storageUnavailable = false } = {}) {
+  height = 844, user = null, profiles = [], availablePush = {}, api, init, historyState, storageUnavailable = false,
+  localDocumentServer } = {}) {
+  const siteOrigin = localDocumentServer || origin;
+  if (localDocumentServer) assert.match(localDocumentServer, /^http:\/\/127\.0\.0\.1:\d+$/);
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 901,
     hasTouch: width < 901, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const state = { user: clone(user), profiles: clone(profiles), calls: [], unexpected: [], errors: [], consoleErrors: [] };
@@ -32,7 +35,9 @@ async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_b
     state.unexpected.push('WebSocket ' + socket.url()); socket.close();
   });
   await context.route('**/*', async routeHandler => {
-    const request = routeHandler.request(), url = new URL(request.url()), method = request.method();
+    const request = routeHandler.request(), url = new URL(request.url()), method = request.method(), origin = siteOrigin;
+    if (localDocumentServer && url.origin === origin && method === 'GET' && request.isNavigationRequest()
+        && /^\/buscarte_[a-z_]+(?:\.html)?$/i.test(url.pathname)) return routeHandler.continue();
     const reply = (body, status = 200) => routeHandler.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.origin === origin && url.pathname === '/.netlify/functions/sesion') {
       state.calls.push({ method, path: 'sesion' });
@@ -97,7 +102,7 @@ async function setupFixture({ browser, sources = snapshot(), route = 'buscARTE_b
       assert.deepEqual(state.errors, [], 'No unhandled browser exception');
     } finally { await context.close(); }
   };
-  await page.goto(origin + '/' + route, { waitUntil: 'load' });
+  await page.goto(siteOrigin + '/' + route, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   return { page, context, state, close, sources };
 }

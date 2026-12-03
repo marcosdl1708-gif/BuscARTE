@@ -10,13 +10,14 @@ const origin = 'https://buscarte.test';
 const file = 'buscARTE_mensajes.html';
 const baseline = process.env.BUSCARTE_CHAT_BASELINE === '1';
 const source = baseline ? execFileSync('git', ['show', '8cd3947:' + file], { cwd: root, encoding: 'utf8' }) : fs.readFileSync(path.join(root, file), 'utf8');
-const me = 'fixture-me';
-const first = 'fixture-first';
-const second = 'fixture-second';
+const me = '101';
+const first = '202';
+const second = '303';
+const publicFiles = require('./mobile-ux-fixture.cjs').snapshot();
 const timestamp = '2026-09-05T20:00:00.000Z';
 const conversation = (id, user1_id, user2_id, extra = {}) => ({ id, user1_id, user2_id, ultimo_mensaje: 'Mensaje de prueba', updated_at: timestamp, anuncio_id: null, ...extra });
 const profile = (id, nombre, extra = {}) => ({ id, nombre, instrumento: 'Sonido', ciudad: 'Córdoba', rubro: 'musica', ...extra });
-const message = (sender, content) => ({ id: 'msg-' + sender, de_user_id: sender, para_user_id: me, contenido: content, created_at: timestamp });
+const message = (sender, content) => ({ id: sender === second ? 702 : 701, de_user_id: sender, para_user_id: me, contenido: content, created_at: timestamp, leido:false });
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true, channel: process.platform === 'win32' ? 'msedge' : undefined }); });
 after(async () => { await browser?.close(); });
@@ -34,58 +35,68 @@ async function setup(t, options = {}) {
     localStorage.setItem('ba_logged', '1');
     localStorage.setItem('ba_user_id', me);
     localStorage.setItem('ba_name', 'Persona Prueba');
-    localStorage.setItem('buscarte_meta_consent_v1', 'denied');
-    window.__fixtureWrites = [];
-    const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) { window.__fixtureWrites.push(key); return set.call(this, key, value); };
+    localStorage.setItem('buscarte_meta_consent_v2_2026-10-15', 'denied');
   }, { me });
-  const conversations = options.conversations || [conversation('conv-one', me, first, { anuncio_id: 'fixture-ad' }), conversation('conv-two', second, me)];
+  const conversations = options.conversations || [conversation('11', me, first, { anuncio_id: '51' }), conversation('12', second, me)];
   const profiles = options.profiles || [profile(first, 'Marina de la Comunidad'), profile(second, 'Tomás Escenario')];
-  const calls = { api: [], unexpected: [], errors: [], consoleErrors: [], navigations: [] };
+  const calls = { api: [], unexpected: [], errors: [], consoleErrors: [], navigations: [], readIds:new Set() };
   if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => { calls.unexpected.push('WebSocket'); socket.close(); });
   await context.route('**/*', async route => {
     const request = route.request();
-    const url = new URL(request.url());
+    let url = new URL(request.url());
     const method = request.method();
+    const json = body => route.fulfill({contentType:'application/json',body:JSON.stringify(body)});
+    if (url.origin === origin && url.pathname.startsWith('/.netlify/functions/')) {
+      const service = url.pathname.split('/').at(-1);
+      if (service === 'sesion' && method === 'GET') return json({user:{id:Number(me),nombre:'Persona Prueba',tipo_cuenta:'artista',rubro:'musica'}});
+      if (service === 'moderacion' && method === 'GET') return json({restricted:false,blocked_by_me:false});
+      if (service === 'avisos' && method === 'POST' && request.postDataJSON()?.action === 'status') return json({userId:me,available:{messages:false,activity:false},enabled:{},muted:false});
+      if (service === 'datos' && url.searchParams.get('path')?.startsWith('/rest/v1/')) url = new URL(url.searchParams.get('path'),'https://fixture.invalid');
+    }
     if (url.origin === origin && method === 'GET') {
       if (url.pathname === '/' + file) return route.fulfill({ contentType: 'text/html', body: options.demo ? source.replace('const PREVIEW_MODE = false;', 'const PREVIEW_MODE = true;') : source });
-      if (['/assets/js/meta-pixel.js', '/assets/js/menu-cuenta.js'].includes(url.pathname)) return route.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(path.join(root, url.pathname.slice(1))) });
       if (url.pathname === '/buscARTE_perfil_publico.html') {
         calls.navigations.push(url.searchParams.get('id'));
         // The destination is a static fixture, not the real profile script.
         return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Perfil simulado</title><h1>Perfil de prueba</h1>' });
       }
       if (['/favicon.ico', '/manifest.json'].includes(url.pathname)) return route.fulfill({ status: 204, body: '' });
+      const asset = url.pathname.slice(1);
+      if (publicFiles.has(asset) && !asset.endsWith('.html') && asset !== 'sw.js') {
+        const contentType = {'.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'}[path.extname(asset)];
+        if (contentType) return route.fulfill({contentType,body:publicFiles.get(asset)});
+      }
     }
     if (url.hostname === 'fonts.googleapis.com' && method === 'GET') return route.fulfill({ contentType: 'text/css', body: '' });
     if (url.hostname === 'fixtures.invalid' && method === 'GET' && url.pathname === '/portrait.svg') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" fill="#355940"/></svg>' });
-    if (url.hostname === 'xiaanchoanxmampegoay.supabase.co') {
+    if (url.hostname === 'fixture.invalid' || (baseline && url.hostname === 'xiaanchoanxmampegoay.supabase.co')) {
       calls.api.push({ method, path: url.pathname, query: url.searchParams.toString(), body: request.postDataJSON() });
       if (method === 'GET') {
         let rows;
         if (url.pathname === '/rest/v1/conversaciones') rows = conversations;
         else if (url.pathname === '/rest/v1/perfiles') rows = profiles;
-        else if (url.pathname === '/rest/v1/anuncios') rows = [{ id: 'fixture-ad', titulo: 'Sonido para una fecha', tipo: 'busco' }];
+        else if (url.pathname === '/rest/v1/anuncios') rows = [{ id: '51', titulo: 'Sonido para una fecha', tipo: 'busco' }];
         else if (url.pathname === '/rest/v1/mensajes') {
-          if (!url.searchParams.has('or')) rows = [message(first, 'Mensaje recibido')];
+          if (url.searchParams.has('para_user_id') || !url.searchParams.has('or')) rows = calls.readIds.has(701) ? [] : [message(first, 'Mensaje recibido')];
           else {
             const other = profiles.find(p => url.searchParams.get('or').includes('para_user_id.eq.' + encodeURIComponent(p.id)))?.id;
             const response = options.responses?.[other];
             if (response?.gate) await response.gate.promise;
             if (response?.status) return route.fulfill({ status: response.status, body: 'Synthetic unavailable' });
-            rows = response?.rows || [message(other || first, other === second ? 'Mensaje de Tomás' : 'Mensaje de Marina')];
+            rows = (response?.rows || [message(other || first, other === second ? 'Mensaje de Tomás' : 'Mensaje de Marina')]).map(row=>({...row,leido:calls.readIds.has(row.id)}));
           }
         }
         if (rows) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) });
       }
-      if (options.allowWrites && ((method === 'POST' && url.pathname === '/rest/v1/mensajes') || (method === 'PATCH' && url.pathname === '/rest/v1/conversaciones'))) {
-        if (method === 'POST' && options.postGate) await options.postGate.promise;
-        return route.fulfill({ status: 201, body: '' });
+      if (url.pathname === '/rest/v1/mensajes' && method === 'PATCH' && request.postDataJSON()?.leido === true) {
+        const ids = url.searchParams.get('id').match(/^in\.\(([\d,]+)\)$/)[1].split(',').map(Number);
+        ids.forEach(id=>calls.readIds.add(id));
+        return json(ids.map(id=>({id,leido:true})));
       }
-    }
-    if (options.allowWrites && method === 'POST' && url.origin === origin && url.pathname === '/.netlify/functions/send-email') {
-      calls.api.push({ method, path: url.pathname, body: request.postDataJSON() });
-      return route.fulfill({ contentType: 'application/json', body: '{"ok":true}' });
+      if (options.allowWrites && method === 'POST' && url.pathname === '/rest/v1/mensajes') {
+        if (options.postGate) await options.postGate.promise;
+        return json([{id:801}]);
+      }
     }
     // There is deliberately no continue(), fallback(), or route.fetch().
     // Unknown requests, emails, tracking, uploads and writes fail closed.
@@ -96,21 +107,21 @@ async function setup(t, options = {}) {
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => calls.errors.push(error.message));
   page.on('console', msg => { if (msg.type() === 'error') calls.consoleErrors.push(msg.text()); });
-  await page.goto(origin + '/' + file + (options.query || ''), { waitUntil: 'load' });
-  await page.locator('.conv-item').first().waitFor();
   t.after(async () => {
     try {
       assert.deepEqual(calls.unexpected, [], 'All network traffic is synthetic; unspecified requests are rejected');
       assert.deepEqual(calls.errors, [], 'No uncaught chat errors');
       assert.deepEqual(calls.consoleErrors, options.expectedConsoleErrors || [], 'Only explicitly simulated HTTP errors are expected');
-      if (!options.allowWrites) assert.deepEqual(calls.api.filter(c => c.method !== 'GET'), [], 'Viewing a conversation or profile cannot send a message/email');
-      if (!options.demo && page.url().includes(file)) assert.deepEqual(await page.evaluate(() => __fixtureWrites.filter(key => !['ba_msg_read_by_user', 'ba_msg_last_seen'].includes(key))), [], 'Only existing local read-state keys are touched');
+      if (!options.allowWrites) assert.deepEqual(calls.api.filter(c => c.method !== 'GET' && !(c.method === 'PATCH' && c.path === '/rest/v1/mensajes' && c.body.leido === true)), [], 'Viewing a conversation can only mark received messages as read');
     } finally { await context.close(); }
   });
+  await page.goto(origin + '/' + file + (options.query || ''), { waitUntil: 'load' });
+  // A mobile deep link opens the thread and intentionally hides the loaded list.
+  await page.locator('.conv-item').first().waitFor({ state: 'attached' });
   return { page, calls, context };
 }
 
-async function open(f, id = 'conv-one') {
+async function open(f, id = '11') {
   await f.page.evaluate(id => abrirConv(decorateConv(conversaciones.find(c => String(c.id) === String(id)))), id);
   await f.page.waitForURL('**?conv=' + id);
 }
@@ -168,7 +179,7 @@ if (baseline) {
     const f = await setup(t);
     await open(f);
     assert.equal(await f.page.locator('#chat-persona').getAttribute('href'), 'buscARTE_perfil_publico.html?id=' + first);
-    await open(f, 'conv-two');
+    await open(f, '12');
     assert.equal(await f.page.locator('#chat-persona').getAttribute('href'), 'buscARTE_perfil_publico.html?id=' + second);
     assert.equal(await f.page.locator('#chat-ver-perfil').getAttribute('href'), 'buscARTE_perfil_publico.html?id=' + second);
     assert.match(await f.page.locator('#chat-messages').innerText(), /Mensaje de Tomás/);
@@ -181,30 +192,32 @@ if (baseline) {
       await f.page.locator(target).click();
       await f.page.waitForURL('**/buscARTE_perfil_publico.html?id=' + first);
       assert.deepEqual(f.calls.navigations, [first]);
-      assert.deepEqual(f.calls.api.filter(c => c.method !== 'GET'), []);
+      assert.deepEqual(f.calls.api.filter(c => c.method === 'POST'), []);
     });
   }
 
   test('keyboard Enter follows the profile link and preserves the conversation URL in history', async t => {
     const f = await setup(t);
-    await open(f, 'conv-two');
+    await open(f, '12');
     await f.page.locator('#chat-persona').focus();
     await f.page.keyboard.press('Enter');
     await f.page.waitForURL('**/buscARTE_perfil_publico.html?id=' + second);
     await f.page.goBack();
-    await f.page.waitForURL('**?conv=conv-two');
+    await f.page.waitForURL('**?conv=12');
     await f.page.waitForFunction(second => document.getElementById('chat-persona').getAttribute('href')?.endsWith(second), second);
     assert.equal(await f.page.locator('#chat-header-name').textContent(), 'Tomás Escenario');
   });
 
-  test('URL-selected conversation preserves the announcement context and existing local unread state', async t => {
-    const f = await setup(t, { query: '?conv=conv-one' });
+  test('URL-selected conversation preserves the announcement context and confirms reading on the server', async t => {
+    const f = await setup(t, { query: '?conv=11' });
     await f.page.waitForFunction(() => document.getElementById('chat-persona').hasAttribute('href'));
-    assert.equal(await f.page.locator('#chat-context-link').getAttribute('href'), 'buscARTE_anuncio_detalle.html?id=fixture-ad');
+    assert.equal(await f.page.locator('#chat-context-link').getAttribute('href'), 'buscARTE_anuncio_detalle.html?id=51');
     assert.equal(await f.page.locator('#chat-context-text').textContent(), 'Sonido para una fecha');
-    const read = await f.page.evaluate(() => JSON.parse(localStorage.getItem('ba_msg_read_by_user')));
-    assert.ok(read[first]);
-    await open(f, 'conv-two');
+    if (!f.calls.readIds.has(701)) {
+      await f.page.waitForResponse(r => r.request().method() === 'PATCH' && r.url().includes('functions/datos'));
+    }
+    assert.ok(f.calls.readIds.has(701));
+    await open(f, '12');
     assert.equal(await f.page.locator('#chat-context-bar').isVisible(), false);
     assert.equal(await f.page.locator('#chat-context-link').isVisible(), false);
   });
@@ -213,13 +226,13 @@ if (baseline) {
     const gate = deferred();
     t.after(() => gate.resolve());
     const f = await setup(t, { responses: { [first]: { gate } } });
-    await f.page.evaluate(() => { abrirConvPorId('conv-one'); });
-    await f.page.waitForURL('**?conv=conv-one');
+    await f.page.evaluate(() => { abrirConvPorId('11'); });
+    await f.page.waitForURL('**?conv=11');
     await f.page.locator('#chat-ver-perfil').click();
     await f.page.waitForURL('**/buscARTE_perfil_publico.html?id=' + first);
     gate.resolve();
     await f.page.goBack();
-    await f.page.waitForURL('**?conv=conv-one');
+    await f.page.waitForURL('**?conv=11');
     await f.page.waitForFunction(first => document.getElementById('chat-persona').getAttribute('href')?.endsWith(first), first);
     assert.equal(await f.page.locator('#chat-header-name').textContent(), 'Marina de la Comunidad');
   });
@@ -227,7 +240,7 @@ if (baseline) {
   test('missing/deleted profile clears previous links and shows a non-interactive explanation', async t => {
     const f = await setup(t, { profiles: [profile(first, 'Marina')] });
     await open(f);
-    await open(f, 'conv-two');
+    await open(f, '12');
     assert.equal(await f.page.locator('#chat-header-name').textContent(), 'Perfil no disponible');
     assert.equal(await f.page.locator('#chat-header-meta').textContent(), 'Conversación existente');
     assert.equal(await f.page.locator('#chat-persona').getAttribute('href'), null);
@@ -248,7 +261,7 @@ if (baseline) {
   test('names are text and profile IDs cannot inject query parameters or fragments', async t => {
     const id = 'fixture?id=other&x=1#fragment';
     const name = '<img src=x onerror=window.__injected=1> Persona';
-    const f = await setup(t, { conversations: [conversation('conv-one', me, id)], profiles: [profile(id, name, { foto_url: 'https://fixtures.invalid/portrait.svg' })] });
+    const f = await setup(t, { conversations: [conversation('11', me, id)], profiles: [profile(id, name, { foto_url: 'https://fixtures.invalid/portrait.svg' })] });
     await open(f);
     assert.equal(await f.page.locator('#chat-header-name').textContent(), name);
     assert.equal(await f.page.locator('#chat-header-name img').count(), 0);
@@ -261,7 +274,7 @@ if (baseline) {
 
   test('self-conversation or missing participant ID never becomes a profile shortcut', async t => {
     for (const id of [me, null, '', 'undefined']) {
-      const f = await setup(t, { conversations: [conversation('conv-one', me, id)], profiles: [profile(id, 'Datos incompletos')] });
+      const f = await setup(t, { conversations: [conversation('11', me, id)], profiles: [profile(id, 'Datos incompletos')] });
       await open(f);
       assert.equal(await f.page.locator('#chat-persona').getAttribute('href'), null);
       assert.equal(await f.page.locator('#chat-ver-perfil').isVisible(), false);
@@ -274,7 +287,16 @@ if (baseline) {
     assert.equal(await f.page.locator('#chat-persona').getAttribute('href'), null);
     assert.equal(await f.page.locator('#chat-ver-perfil').isVisible(), false);
     assert.equal(await f.page.locator('#chat-header-meta').textContent(), 'Conversación de demostración');
-    assert.deepEqual(f.calls.api, []);
+    // The signed-in global navigation may refresh the owner's unread badge.
+    // Demo participants must never trigger history, profile lookups or writes.
+    for (const request of f.calls.api) {
+      assert.equal(request.method, 'GET');
+      assert.equal(request.path, '/rest/v1/mensajes');
+      const query = new URLSearchParams(request.query);
+      assert.equal(query.get('para_user_id'), 'eq.' + me);
+      assert.equal(query.get('or'), '(leido.eq.false,leido.is.null)');
+      assert.equal(query.get('select'), 'id,de_user_id,para_user_id,created_at,leido');
+    }
   });
 
   for (const status of [null, 500]) {
@@ -285,32 +307,29 @@ if (baseline) {
         responses: { [first]: { gate, status, rows: [message(first, 'Respuesta vieja')] } },
         expectedConsoleErrors: status ? ['Failed to load resource: the server responded with a status of 500 (Internal Server Error)'] : []
       });
-      await f.page.evaluate(() => { window.__firstOpen = abrirConv(decorateConv(conversaciones.find(c => c.id === 'conv-one'))); });
+      await f.page.evaluate(() => { window.__firstOpen = abrirConv(decorateConv(conversaciones.find(c => c.id === '11'))); });
       await f.page.waitForFunction(() => document.getElementById('chat-header-name').textContent.includes('Marina'));
-      await open(f, 'conv-two');
+      await open(f, '12');
       gate.resolve();
       await f.page.evaluate(() => window.__firstOpen);
-      assert.match(f.page.url(), /\?conv=conv-two$/);
+      assert.match(f.page.url(), /\?conv=12$/);
       assert.match(await f.page.locator('#chat-persona').getAttribute('href'), new RegExp(second + '$'));
       assert.match(await f.page.locator('#chat-messages').innerText(), /Mensaje de Tomás/);
       assert.doesNotMatch(await f.page.locator('#chat-messages').innerText(), /Respuesta vieja|No se pudieron/);
     });
   }
 
-  test('sending still uses the existing message/conversation/email contracts (all mocked)', async t => {
+  test('sending uses one idempotent server request addressed to the selected participant and conversation', async t => {
     const f = await setup(t, { allowWrites: true, profiles: [profile(first, 'Marina', { email: 'fixture@example.invalid' }), profile(second, 'Tomás')] });
     await open(f);
     await f.page.locator('#chat-input').fill('Mensaje sintético de prueba');
     await f.page.locator('#chat-send-btn').click();
     await f.page.waitForFunction(() => !document.getElementById('chat-input').value);
-    assert.deepEqual(f.calls.api.find(c => c.method === 'POST' && c.path === '/rest/v1/mensajes')?.body, { de_user_id: me, para_user_id: first, contenido: 'Mensaje sintético de prueba' });
-    const patch = f.calls.api.find(c => c.method === 'PATCH');
-    assert.match(patch.query, /id=eq.conv-one/);
-    assert.equal(patch.body.ultimo_mensaje, 'Mensaje sintético de prueba');
-    assert.equal(f.calls.api.filter(c => c.method === 'POST' && c.path === '/rest/v1/mensajes').length, 1);
-    const email = f.calls.api.find(c => c.path === '/.netlify/functions/send-email');
-    assert.equal(email.body.destinatario, 'fixture@example.invalid');
-    assert.equal(email.body.tipo, 'mensaje');
+    const sends = f.calls.api.filter(c => c.method === 'POST' && c.path === '/rest/v1/mensajes');
+    assert.equal(sends.length,1);
+    const {request_id,...payload} = sends[0].body;
+    assert.match(request_id,/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i);
+    assert.deepEqual(payload,{de_user_id:Number(me),para_user_id:Number(first),conversacion_id:11,contenido:'Mensaje sintético de prueba'});
   });
 
   test('a pending send rejects repeated Enter/click calls and keeps a new draft', async t => {
@@ -329,22 +348,25 @@ if (baseline) {
     assert.equal(await f.page.locator('#chat-send-btn').isDisabled(), false);
   });
 
-  test('switching conversations during a send keeps its original PATCH/email destination and the new draft', async t => {
+  test('switching conversations during a send keeps its original recipient and thread and the new draft', async t => {
     const gate = deferred(); t.after(() => gate.resolve());
     const f = await setup(t, { allowWrites:true, postGate:gate, profiles:[
       profile(first, 'Marina', { email:'first@example.invalid' }), profile(second, 'Tomás', { email:'second@example.invalid' })
     ] });
     await open(f);
     await f.page.locator('#chat-input').fill('Para Marina');
-    await f.page.evaluate(() => { window.__send = sendMessage(); });
-    await f.page.waitForFunction(() => enviandoMensaje);
-    await open(f, 'conv-two');
+    await Promise.all([
+      f.page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).searchParams.get('path') === '/rest/v1/mensajes'),
+      f.page.evaluate(() => { window.__send = sendMessage(); })
+    ]);
+    await open(f, '12');
     await f.page.locator('#chat-input').fill('Borrador para Tomás');
     gate.resolve(); await f.page.evaluate(() => window.__send);
-    const patch = f.calls.api.find(c => c.method === 'PATCH');
-    assert.match(patch.query, /id=eq.conv-one/);
-    assert.equal(f.calls.api.find(c => c.path === '/.netlify/functions/send-email').body.destinatario, 'first@example.invalid');
+    const sends = f.calls.api.filter(c => c.method==='POST' && c.path==='/rest/v1/mensajes');
+    assert.equal(sends.length,1);
+    assert.equal(String(sends[0].body.para_user_id),first);
+    assert.equal(String(sends[0].body.conversacion_id),'11');
     assert.equal(await f.page.locator('#chat-input').inputValue(), 'Borrador para Tomás');
-    assert.match(f.page.url(), /conv=conv-two$/);
+    assert.match(f.page.url(), /conv=12$/);
   });
 }

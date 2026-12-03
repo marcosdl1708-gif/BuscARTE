@@ -35,6 +35,12 @@ async function setup(t,{file='buscARTE_perfil.html',width=320,row=fixture(),othe
   await context.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url()),method=request.method();
     const reply=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+    if (url.origin === origin && method === 'GET') {
+      if (url.pathname === '/.netlify/functions/email-preferences') return state.user ? reply({marketing_opt_in:false,onboarding_disabled:false}) : reply({code:'SESSION_REQUIRED'},401);
+      if (url.pathname === '/.netlify/functions/busquedas-guardadas' && url.searchParams.get('availability') === '1') return state.user ? reply({enabled:false}) : reply({code:'SESSION_REQUIRED'},401);
+      if (url.pathname === '/.netlify/functions/busquedas-guardadas' && !url.search) return state.user ? reply({enabled:true,searches:[]}) : reply({code:'SESSION_REQUIRED'},401);
+      if (url.pathname === '/.netlify/functions/moderacion' && url.searchParams.has('perfil_id')) return reply({blocked_by_me:false,restricted:false});
+    }
     if(url.origin===origin&&url.pathname==='/.netlify/functions/sesion'){state.calls.push({path:'sesion',method});if(method==='POST'){state.user=null;return reply({ok:true});}return state.user?reply({user:state.user}):reply({code:'SESSION_REQUIRED'},401);}
     if(url.origin===origin&&url.pathname==='/.netlify/functions/guardar-perfil'){
       const body=request.postDataJSON();state.calls.push({path:'guardar-perfil',method,body});assert.equal(body.password,undefined);assert.equal(body.email,undefined);

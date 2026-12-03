@@ -46,6 +46,25 @@ test('phrase crosses specialty, role and neighborhood, including historic fields
   assert.deepEqual(await search(page, 'videomaker moda'), [2]);
 });
 
+test('the directory offers one project entry after short lists and preserves its position on longer lists', async t => {
+  for (const count of [0,1,2,3,4,11]) {
+    const profiles = Array.from({length:count},(_,i) => artist(i+1,'audiovisual'));
+    const page = await directory(t,'audiovisual',profiles);
+    const project = page.getByRole('link',{name:'Publicar una búsqueda',exact:true});
+    assert.equal(await project.count(),1,`project entry with ${count} results`);
+    assert.match(await project.getAttribute('href'),/publicar=busco&rubro=audiovisual/);
+    if (count > 0) {
+      const bridge = page.locator('.ad-bridge-card');
+      assert.equal(await bridge.locator('xpath=preceding-sibling::*[contains(@class,"musician-card")]').count(),Math.min(count,6));
+      if (count > 9) {
+        await page.locator('#btn-load-more').click();
+        await page.waitForFunction(n => document.querySelectorAll('.musician-card').length === n,count);
+        assert.equal(await bridge.count(),1);
+      }
+    }
+  }
+});
+
 test('CABA, GBA, registered municipios and the provincial interior stay distinct', async t => {
   const rows = [photo, video, portrait, artist(4, 'audiovisual', {ciudad:'La Plata', provincia:'Buenos Aires'}),
     artist(5, 'audiovisual', {ciudad:'Buenos Aires', provincia:'CABA'}),

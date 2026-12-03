@@ -642,6 +642,8 @@
     }
     .profile-avatar { width:72px !important; height:72px !important; font-size:1.35rem !important; }
     .profile-main { min-width:0 !important; }
+    .hero-content > .profile-main { padding:0 !important; }
+    .hero-content > .ba-play-link { grid-column:1 / -1; }
     .profile-name { font-size:1.45rem !important; line-height:1.05 !important; max-width:100% !important; overflow-wrap:anywhere !important; }
     .profile-instrument, .profile-location, .profile-tagline, .bio-text,
     .video-url, .playlist-url, .red-link span, .pstat-num {
@@ -1170,6 +1172,16 @@
     const control = sesionPerfilId() ? '.contact-form textarea' : '.contact-form .login-note a';
     document.querySelector(control).focus({ preventScroll:true });
   }
+  // Usar el mismo enlace en ambas posiciones mantiene el orden de lectura y de teclado.
+  const perfilMovil = window.matchMedia('(max-width:900px)');
+  const enlaceAndroid = document.querySelector('.hero-content .ba-play-link');
+  function ubicarEnlaceAndroid() {
+    if (perfilMovil.matches) document.querySelector('.profile-actions').after(enlaceAndroid);
+    else document.getElementById('perfil-tags').before(enlaceAndroid);
+  }
+  ubicarEnlaceAndroid();
+  perfilMovil.addEventListener('change', ubicarEnlaceAndroid);
+
   document.getElementById('contact-profile-btn').addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !sesionPerfilId()) return;
     event.preventDefault();

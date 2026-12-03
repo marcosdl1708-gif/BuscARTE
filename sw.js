@@ -1,6 +1,6 @@
 // ⚠️ IMPORTANTE: subí este número en CADA deploy (v3 → v4 → v5...).
 // Si no lo cambiás, el navegador puede seguir sirviendo los archivos viejos cacheados.
-const CACHE_VERSION = 'buscarte-v39-avisos';
+const CACHE_VERSION = 'buscarte-v40-directorio';
 const OFFLINE_URL = '/index.html';
 
 const SHELL = [
@@ -32,6 +32,7 @@ const SHELL = [
   '/assets/js/sesion-segura.js',
   '/assets/js/email-preferencias.js',
   '/assets/js/disciplinas.js',
+  '/assets/js/muestras.js',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
@@ -40,7 +41,7 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(async cache => {
-      await Promise.allSettled(SHELL.map(url => cache.add(url)));
+      await Promise.allSettled(SHELL.map(url => cache.add(new Request(url, { cache:'reload' }))));
     })
   );
   self.skipWaiting();
@@ -49,10 +50,9 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE_VERSION).map(key => caches.delete(key)))
-    )
+      Promise.all(keys.filter(key => key.startsWith('buscarte-v') && key !== CACHE_VERSION).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 function shouldBypass(request) {
@@ -62,7 +62,7 @@ function shouldBypass(request) {
 
   // No cachear APIs, funciones, extensiones ni recursos de otros orígenes.
   if (url.origin !== self.location.origin) return true;
-  if (url.pathname.startsWith('/.netlify/functions/')) return true;
+  if (url.pathname.startsWith('/.netlify/functions/') || url.pathname === '/.netlify/images') return true;
   if (url.hostname.includes('supabase.co')) return true;
 
   // Los callbacks Auth nunca deben persistirse ni reutilizarse desde Cache API.
