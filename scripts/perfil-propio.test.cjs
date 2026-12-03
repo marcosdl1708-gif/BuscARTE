@@ -169,8 +169,7 @@ test('own profile without id uses the signed-in fallback and shares an explicit 
   assert.equal(shared.length, 1);
   const url = new URL(shared[0].url);
   assert.equal(url.origin, origin);
-  assert.equal(url.pathname, '/' + profileFile);
-  assert.equal(url.searchParams.get('id'), '210', 'Recipients must see the sender profile, not their own fallback profile');
+  assert.equal(url.pathname + url.search, '/p/210', 'Recipients must see the sender profile, not their own fallback profile');
 });
 
 test('numeric aliases and trimmed IDs still identify the owner', async t => {
@@ -294,7 +293,7 @@ test('back-forward restore without an explicit id reloads the current account, n
   await f.update({ ba_user_id: '320', ba_name: 'Persona Ajena' }, 'pageshow');
   await f.page.waitForFunction(() => document.body.dataset.profileState === 'own' && document.querySelector('#perfil-nombre').textContent === 'Persona Ajena');
   await f.page.locator('#share-btn').click();
-  assert.equal(new URL((await f.page.evaluate(() => window.__sharedProfiles))[0].url).searchParams.get('id'), '320');
+  assert.equal((await f.page.evaluate(() => window.__sharedProfiles))[0].url, origin + '/p/320');
   await f.update({ ba_logged: null, ba_user_id: null });
   await state(f.page, 'unavailable');
 });

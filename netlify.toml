@@ -1,3 +1,4 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
 # netlify.toml — configuración de buscARTE
 #
 # Lo CRÍTICO de este archivo: declarar las funciones programadas (scheduled functions).
@@ -13,6 +14,10 @@
 
 [functions]
   directory = "netlify/functions"
+
+# Sólo fotos públicas de perfil con el nombre que genera el editor.
+[images]
+  remote_images = ['^https://xiaanchoanxmampegoay\.supabase\.co/storage/v1/object/public/fotos-perfil/[1-9][0-9]{0,14}-[0-9]{10,16}\.([jJ][pP][eE]?[gG]|[pP][nN][gG]|[wW][eE][bB][pP])$']
 
 [build.environment]
   # Git CD toma también esta versión como runtime por defecto de Functions.

@@ -751,6 +751,9 @@
   .profile-owner-note strong { display:block;color:var(--neon);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase; }
   .profile-actions .btn-contact { min-height:44px;text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center; }
   .profile-actions .btn-save { min-height:44px; }
+  #share-manual { max-width:100%;width:18rem;color:var(--gris);font-size:.85rem; }
+  #share-manual input { display:block;width:100%;min-width:0;min-height:44px;margin-top:.35rem;padding:.4rem .65rem;border:1px solid var(--gris2);border-radius:6px;background:var(--negro);color:var(--blanco);font:inherit; }
+  #share-manual input:focus-visible { outline:2px solid var(--neon);outline-offset:2px; }
   .profile-actions a:focus-visible, .profile-actions button:focus-visible { outline:2px solid var(--neon);outline-offset:4px; }
   body[data-profile-state="own"] .profile-body { grid-template-columns:minmax(0,1fr); }
   #contact-card { scroll-margin-top:80px; }
@@ -866,7 +869,10 @@
       <a class="btn-contact" id="edit-profile-link" href="buscARTE_perfil.html" hidden>Editar mi perfil →</a>
       <a class="btn-contact" id="contact-profile-btn" href="#contact-card" hidden>Contactar →</a>
       <button class="btn-save" id="save-btn" onclick="toggleSave()" hidden>♡ Guardar perfil</button>
-      <button class="btn-save" id="share-btn" onclick="compartirPerfil()" style="border-color:var(--gris2)" hidden>↗ Compartir perfil</button>
+      <button type="button" class="btn-save" id="share-btn" onclick="compartirPerfil()" style="border-color:var(--gris2)" hidden><span id="share-label" aria-live="polite">↗ Compartir perfil</span></button>
+      <label id="share-manual" for="share-url" hidden>Copiá este enlace para compartir el perfil
+        <input id="share-url" type="text" readonly>
+      </label>
     </div>
 
   </div>
@@ -968,6 +974,7 @@
     return leerCachePerfil('ba_logged') === '1' ? normalizarPerfilId(leerCachePerfil('ba_user_id')) : '';
   }
   let perfilCargado = null;
+  let avisoCopiaTimer;
   let perfilCargaVersion = 0;
   let perfilObjetivoId = '';
   let ultimoEspectador = sesionPerfilId();
@@ -1221,32 +1228,50 @@
   }
 
   async function compartirPerfil() {
-    if (!perfilCargado) return
-    const destino = new URL('buscARTE_perfil_publico.html', location.href)
-    destino.searchParams.set('id', normalizarPerfilId(perfilCargado.id))
-    const url = destino.href
-    const nombre = document.querySelector('.profile-name, h1')?.textContent?.trim() || 'Artista'
+    const perfil = perfilCargado
+    const id = normalizarPerfilId(perfil?.id)
     const btn = document.getElementById('share-btn')
+    if (!id || btn.getAttribute('aria-busy') === 'true') return
+    const artista = !perfil.tipo_cuenta || perfil.tipo_cuenta === 'artista'
+    const destino = artista && /^[1-9]\d{0,14}$/.test(id)
+      ? new URL('/p/' + id, location.origin)
+      : new URL('/buscARTE_perfil_publico.html?id=' + encodeURIComponent(id), location.origin)
+    const nombre = String(perfil.nombre || '').trim()
+    const datos = {title:nombre ? nombre + ' en buscARTE' : 'Perfil en buscARTE', url:destino.href}
+    const etiqueta = document.getElementById('share-label')
+    const manual = document.getElementById('share-manual')
+    clearTimeout(avisoCopiaTimer)
+    btn.setAttribute('aria-busy', 'true')
+    etiqueta.textContent = '↗ Compartir perfil'
+    manual.hidden = true
     try {
-      if (navigator.share) {
-        await navigator.share({ title: `${nombre} en buscARTE`, text: `Mirá el perfil de ${nombre} en buscARTE`, url })
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url)
-        if (btn) {
-          const orig = btn.textContent
-          btn.textContent = '✓ Link copiado'
-          btn.style.borderColor = 'var(--neon)'
-          btn.style.color = 'var(--neon)'
-          setTimeout(() => {
-            btn.textContent = orig
-            btn.style.borderColor = ''
-            btn.style.color = ''
-          }, 2000)
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(datos)
+          return
+        } catch (error) {
+          if (error?.name === 'AbortError' || perfil !== perfilCargado) return
         }
-      } else {
-        prompt('Copiá el link del perfil:', url)
       }
-    } catch(e) {}
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(datos.url)
+          if (perfil === perfilCargado) {
+            etiqueta.textContent = '✓ Enlace copiado'
+            avisoCopiaTimer = setTimeout(() => { etiqueta.textContent = '↗ Compartir perfil' }, 2500)
+          }
+          return
+        } catch (_) { /* El navegador puede requerir una copia manual. */ }
+      }
+      if (perfil !== perfilCargado) return
+      const campo = document.getElementById('share-url')
+      campo.value = datos.url
+      manual.hidden = false
+      campo.focus()
+      campo.select()
+    } finally {
+      if (perfil === perfilCargado) btn.removeAttribute('aria-busy')
+    }
   }
 
   async function verificarGuardado(perfilId) {
@@ -1572,6 +1597,11 @@
     const id = objetivoPerfilId()
     const request = ++perfilCargaVersion
     perfilObjetivoId = id
+    clearTimeout(avisoCopiaTimer)
+    document.getElementById('share-btn').removeAttribute('aria-busy')
+    document.getElementById('share-label').textContent = '↗ Compartir perfil'
+    document.getElementById('share-manual').hidden = true
+    document.getElementById('share-url').value = ''
     document.getElementById('perfil-videos').replaceChildren()
     perfilCargado = null
     document.querySelector('.match-big').style.display = 'none'

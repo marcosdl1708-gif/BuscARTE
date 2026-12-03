@@ -222,7 +222,7 @@ if (!baseline) {
       Object.defineProperty(navigator, 'share', { configurable: true, value: async payload => { value = payload.url; } });
       await compartirPerfil(); return value;
     });
-    assert.equal(new URL(shared).search, '?id=1016');
+    assert.equal(shared, origin + '/p/1016');
     await popup.close();
   });
 

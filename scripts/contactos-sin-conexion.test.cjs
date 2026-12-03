@@ -33,6 +33,7 @@ test('los enlaces de contacto conservan el destino al abrir sin red y al reinten
   const routes = [
     ['/buscarte_mensajes?conv=12', 'abrir tus mensajes'],
     ['/buscARTE_perfil_publico.html?id=42', 'ver este perfil'],
+    ['/p/42', 'ver este perfil'],
     ['/buscarte_anuncio_detalle/?id=19', 'ver este anuncio'],
     ['/buscarte_busqueda?rubro=musica', 'ver los resultados de tu búsqueda']
   ];
@@ -52,8 +53,10 @@ test('los enlaces de contacto conservan el destino al abrir sin red y al reinten
     assert.equal(await page.locator('h1').innerText(), 'En línea');
   }
   const cached = await page.evaluate(async () => {
+    await fetch('/p/43');
     const cache = await caches.open((await caches.keys())[0]);
-    return (await cache.keys()).map(request => new URL(request.url).search);
+    return (await cache.keys()).map(request => request.url);
   });
-  assert.ok(cached.every(query => !query), 'Los enlaces personales no quedan como claves de caché');
+  assert.ok(cached.every(href => !new URL(href).search && !new URL(href).pathname.startsWith('/p/')),
+    'Los enlaces personales no quedan como claves de caché');
 });

@@ -97,9 +97,14 @@ function offlineNotice(action) {
 }
 
 async function networkFirst(request) {
+  const pathname = new URL(request.url).pathname;
+  // La tarjeta contiene datos públicos que el artista puede cambiar o retirar.
+  if (pathname.startsWith('/p/')) {
+    return fetch(request).catch(() => offlineNotice('ver este perfil'));
+  }
   const cache = await caches.open(CACHE_VERSION);
   const destination = request.mode === 'navigate' && OFFLINE_DESTINATIONS.get(
-    new URL(request.url).pathname.toLowerCase().replace(/\/$/, '').replace(/\.html$/, '')
+    pathname.toLowerCase().replace(/\/$/, '').replace(/\.html$/, '')
   );
 
   try {

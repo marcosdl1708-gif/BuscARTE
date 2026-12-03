@@ -21,7 +21,7 @@
     "test:privacidad-sql": "node --test scripts/terms-deletion-sql.test.mjs",
     "test:inicio": "node --test scripts/inicio-sesion.test.cjs",
     "test:inicio-visual": "node --test scripts/inicio-visual.test.cjs",
-    "test:perfil": "node --test scripts/perfil-propio.test.cjs scripts/muestras-perfil.test.cjs",
+    "test:perfil": "node --test scripts/perfil-propio.test.cjs scripts/muestras-perfil.test.cjs scripts/compartir-perfil.test.cjs scripts/perfil-compartido.test.mjs",
     "test:chat": "node --test scripts/chat-perfil.test.cjs",
     "test:marketplace": "node --test scripts/marketplace.test.cjs",
     "test:perfil-guardado": "node --test scripts/perfil-guardado.test.cjs",
